@@ -17,7 +17,6 @@ const emptyView = () => ({
   shown: 60,               // how many movements are drawn
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all
-  trendEnd: today().slice(0, 7), // last of the 12 months of the trend
   flow: 'Spesa', account: '', openCategory: null,
 });
 

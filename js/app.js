@@ -212,12 +212,13 @@ const actions = {
   },
 
   // Analysis
+  openStep({ id }) { Object.assign(view(), id.length === 4 ? { period: 'year', at: `${id}-${view().at.slice(5)}` } : { period: 'month', at: id }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
   chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: null }); $('#screen').scrollTop = 0; },
   // from the Home or from one month of the trend: always starts from a known period
   openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
     const account = view().screen === 'analysis' ? view().account : '';
     actions.go({ id: 'analysis' });
-    Object.assign(view(), { section, flow, at, account, period: 'month', trendEnd: today().slice(0, 7), openCategory: null });
+    Object.assign(view(), { section, flow, at, account, period: 'month', openCategory: null });
     $('#screen').scrollTop = 0;
   },
   choosePeriod({ id }) { Object.assign(view(), { period: id, openCategory: null }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },

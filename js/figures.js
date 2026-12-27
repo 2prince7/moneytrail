@@ -37,12 +37,12 @@ export function shiftMonth(month, step) {
 
 const relevant = account => state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (!account || t.account_id === account));
 
-export function flows(period, account) {
-  const rows = relevant(account).filter(t => inPeriod(t, period));
+function totals(rows) {
   const income = sum(rows.filter(t => t.kind === 'Entrata').map(t => t.amount));
   const spent = -sum(rows.filter(t => t.kind === 'Spesa').map(t => t.amount));
   return { income, spent, saved: sum([income, -spent]) };
 }
+export const flows = (period, account) => totals(relevant(account).filter(t => inPeriod(t, period)));
 
 // Totals of the main categories, the largest first, each with its subcategories.
 export function byCategory(period, kind, account) {
@@ -59,9 +59,20 @@ export function byCategory(period, kind, account) {
   return [...totals.values()].sort(largest).map(m => ({ id: m.id, total: m.total / 100, subs: [...m.subs].map(([id, total]) => ({ id, total: total / 100 })).sort(largest) }));
 }
 
-// The last 12 months up to the given one.
-export function monthlyFlows(last, account) {
-  return Array.from({ length: 12 }, (_, i) => shiftMonth(last, i - 11)).map(month => ({ month, ...flows(month, account) }));
+// A period divided in smaller ones: everything → years → months → weeks.
+// "period" is what a step opens. Weeks have the days "from" and "to" instead: 1–7, 8–14 and so on.
+export function flowSteps(period, account) {
+  const rows = relevant(account);
+  if (period.length === 7) {
+    const inMonth = rows.filter(t => inPeriod(t, period)), [year, month] = period.split('-').map(Number), days = new Date(year, month, 0).getDate();
+    return [1, 8, 15, 22, 29].filter(from => from <= days).map(from => {
+      const to = from === 29 ? days : from + 6, day = t => new Date(t.occurred_at).getDate();
+      return { from, to, ...totals(inMonth.filter(t => day(t) >= from && day(t) <= to)) };
+    });
+  }
+  const now = new Date().getFullYear(), first = Math.min(now, ...rows.map(t => new Date(t.occurred_at).getFullYear()));
+  const periods = period ? Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, '0')}`) : Array.from({ length: now - first + 1 }, (_, i) => String(first + i));
+  return periods.map(p => ({ period: p, ...totals(rows.filter(t => inPeriod(t, p))) }));
 }
 
 // Net worth at the end of every month, from the first movement to today.

@@ -255,7 +255,7 @@ textarea { font: inherit; }
 .sections [aria-pressed=true] { background: none; color: var(--accent-text); border-color: var(--accent-text); }
 
 /* Months in a table */
-.rows.table > li.dim, .rows.table:not(.bars) > li:not(.fold) > button { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 6px; width: 100%; text-align: right; }
+.rows.table > li:not(:has(> button)), .rows.table:not(.bars) > li:not(.fold) > button { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 6px; width: 100%; text-align: right; }
 .table > li > :first-child, .table b { text-align: left; }
 .table > li.dim { padding-bottom: 2px; }
 .table .num { font-size: 15px; }

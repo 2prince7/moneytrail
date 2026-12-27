@@ -1,7 +1,7 @@
 // Analysis, from the general to the detail. Three sections:
-// categories (period → category → subcategory → movements), trend (12 months → one month), net worth (type of account → accounts).
+// categories (period → category → subcategory → movements), trend (years → months → weeks), net worth (type of account → accounts).
 import { state, categoryById, ACCOUNT_TYPES } from '../state.js';
-import { flows, byCategory, monthlyFlows, netWorthHistory, netWorthChange, balances, periodEnd, sum, shiftMonth } from '../figures.js';
+import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
@@ -13,8 +13,7 @@ const thisMonth = () => today().slice(0, 7);
 const currentPeriod = () => ({ month: state.view.at, year: state.view.at.slice(0, 4), all: '' })[state.view.period];
 export function movePeriod(step) {
   const { view } = state;
-  if (view.section === 'trend') view.trendEnd = shiftMonth(view.trendEnd, step * 12);
-  else view.at = shiftMonth(view.at, view.period === 'year' ? step * 12 : step);
+  view.at = shiftMonth(view.at, view.period === 'year' ? step * 12 : step);
 }
 
 const SECTIONS = { categories: categoriesSection, trend: trendSection, worth: worthSection };
@@ -62,22 +61,26 @@ const grid = ({ ticks, y }) => ticks.map(t => `<line class="grid" x1="${LEFT}" x
 const bar = (name, x, width, top) => { const h = BOTTOM - top, r = Math.min(3, h); return h < 0.5 ? '' : `<path class="${name}" d="M${x} ${BOTTOM}v${-(h - r)}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`; };
 
 // ---------- Trend ----------
-const trendMonths = () => monthlyFlows(state.view.trendEnd, state.view.account);
-const monthsReadout = m => `<b class="month">${monthName(m.month)}</b><span>Entrate ${money(m.income)}</span><span>Uscite ${money(m.spent)}</span>`;
+const STEP = { month: 'Settimana', year: 'Mese', all: 'Anno' };
+const steps = () => flowSteps(currentPeriod(), state.view.account);
+const stepName = s => s.from ? `${s.from}–${s.to} ${monthName(state.view.at, { month: 'short' })}` : s.period.length === 4 ? s.period : shortMonth(s.period);
+const stepLetter = s => s.from ? `${s.from}–${s.to}` : s.period.length === 4 ? s.period : monthName(s.period, { month: 'narrow' });
+const stepReadout = s => `<b class="month">${stepName(s)}</b><span>Entrate ${money(s.income)}</span><span>Uscite ${money(s.spent)}</span>`;
 
 function trendSection() {
-  const months = trendMonths(), income = sum(months.map(m => m.income)), spent = sum(months.map(m => m.spent)), saved = sum([income, -spent]);
-  const highest = Math.max(...months.map(m => Math.max(m.income, m.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / 12, width = 8.5;
-  return `<div class="controls two">${stepper(`${shortMonth(months[0].month)} – ${shortMonth(months[11].month)}`, state.view.trendEnd >= thisMonth())}${accountFilter()}</div>
+  const { period, account } = state.view, { income, spent, saved } = flows(currentPeriod(), account), list = steps();
+  const highest = Math.max(...list.map(s => Math.max(s.income, s.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / list.length, width = Math.min(18, slot * 0.34);
+  const cells = s => `<b class="month">${stepName(s)}</b><span class="num">${moneyShort(s.income)}</span><span class="num">${moneyShort(s.spent)}</span><span class="num ${tone(s.saved)}">${moneyShort(s.saved)}</span>`;
+  return `<div class="controls">${periodControls()}${accountFilter()}</div>
     <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
     ${highest ? `<div class="columns"><div class="card padded">
       <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Uscite</span></div>
-      <div class="chart" id="months"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite di 12 mesi">${grid(axis)}
+      <div class="chart" id="steps"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite nel periodo">${grid(axis)}
         <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
-        ${months.map((m, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(m.income))}${bar('out', x + 1, width, axis.y(m.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${monthName(m.month, { month: 'narrow' })}</text>`; }).join('')}</svg></div></div>
-    <ul class="rows table"><li class="dim small"><span>Mese</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
-      ${[...months].reverse().filter(m => m.income || m.spent).map(m => `<li><button data-action="openAnalysis" data-section="categories" data-at="${m.month}"><b class="month">${shortMonth(m.month)}</b><span class="num">${moneyShort(m.income)}</span><span class="num">${moneyShort(m.spent)}</span><span class="num ${tone(m.saved)}">${moneyShort(m.saved)}</span></button></li>`).join('')}</ul></div>`
-    : '<p class="dim" style="padding:0 4px">Nessun movimento in questi 12 mesi.</p>'}`;
+        ${list.map((s, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(s.income))}${bar('out', x + 1, width, axis.y(s.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${stepLetter(s)}</text>`; }).join('')}</svg></div></div>
+    <ul class="rows table"><li class="dim small"><span>${STEP[period]}</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
+      ${[...list].reverse().filter(s => s.income || s.spent).map(s => s.from ? `<li>${cells(s)}</li>` : `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
+    : '<p class="dim" style="padding:0 4px">Nessun movimento in questo periodo.</p>'}`;
 }
 
 // ---------- Net worth ----------
@@ -139,10 +142,10 @@ export function pointAtChart(event) {
   const chart = event.target.closest('.chart'), box = chart.getBoundingClientRect(), at = (event.clientX - box.left) / box.width * W;
   const index = (n, share) => Math.min(n - 1, Math.max(0, share));
   let x, text;
-  if (chart.id === 'months') {
-    const slot = (RIGHT - LEFT) / 12, i = index(12, Math.floor((at - LEFT) / slot));
+  if (chart.id === 'steps') {
+    const list = steps(), slot = (RIGHT - LEFT) / list.length, i = index(list.length, Math.floor((at - LEFT) / slot));
     x = LEFT + slot * (i + 0.5);
-    text = monthsReadout(trendMonths()[i]);
+    text = stepReadout(list[i]);
   } else {
     const points = netWorthHistory(), i = index(points.length, Math.round((at - LEFT - 6) / (RIGHT - LEFT - 12) * (points.length - 1)));
     x = pointX(points, i);
