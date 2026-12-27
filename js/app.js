@@ -92,11 +92,11 @@ function adjustBalance(accountId, real) {
 const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
-  return { type: 'Spesa', amount: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese' };
+  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese' };
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
-  return { ...emptyDraft(), id: row.id, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), categoryId: row.category_id ?? null,
+  return { ...emptyDraft(), id: row.id, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
     title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '' };
 }
 
@@ -106,6 +106,8 @@ function saveEntry() {
   if (!amount) return toast('Scrivi un importo valido');
   if (!d.accountId) return toast('Prima aggiungi un conto nelle Impostazioni');
   if (transfer && (!d.toId || d.toId === d.accountId)) return toast('Scegli due conti diversi');
+  const received = transfer && d.received.trim() ? readAmount(d.received) : amount;
+  if (!received) return toast('Controlla l\'importo arrivato');
   if (!transfer && !adjustment && !d.categoryId) return toast('Scegli una categoria');
   if (!d.date || !d.time) return toast('Controlla data e ora');
   const every = Number(d.every);
@@ -115,7 +117,7 @@ function saveEntry() {
   when.setHours(hours, minutes);
   const common = { title: d.title.trim() || null, note: d.note.trim() || null, occurred_at: when.toISOString() };
   const table = transfer ? 'transfer' : 'transaction', value = d.type === 'Spesa' ? -amount : amount;
-  const row = transfer ? { ...common, amount, from_account_id: d.accountId, to_account_id: d.toId }
+  const row = transfer ? { ...common, amount, received_amount: received === amount ? null : received, from_account_id: d.accountId, to_account_id: d.toId }
     : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId };
   let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${d.type} salvata`;
 

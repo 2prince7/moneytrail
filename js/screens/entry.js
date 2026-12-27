@@ -35,6 +35,7 @@ export function entryScreen() {
       ${field('date', 'Data', `<input type="date" data-draft="date" required value="${esc(d.date)}">`)}
       ${field('time', 'Ora', `<input type="time" data-draft="time" required value="${esc(d.time)}">`)}
     </div>
+    ${transfer ? field('received', 'Importo arrivato, se diverso', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale a quello partito" value="${esc(d.received)}">`) : ''}
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}
     ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>

@@ -38,7 +38,7 @@ export async function loadAll() {
     readLists(),
     run(client.from('recurring_transaction').select('id, account_id, category_id, title, amount, every, unit, start_date, next_date, archived_at').order('next_date')),
     readAll('transaction', 'id, account_id, category_id, recurring_transaction_id, kind, title, amount, note, occurred_at'),
-    readAll('transfer', 'id, from_account_id, to_account_id, title, amount, note, occurred_at'),
+    readAll('transfer', 'id, from_account_id, to_account_id, title, amount, received_amount, note, occurred_at'),
   ]);
   let [accounts, categories] = lists;
   if (!accounts.length && !categories.length) { // first login

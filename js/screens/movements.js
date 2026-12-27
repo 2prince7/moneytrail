@@ -16,7 +16,8 @@ export function movementRow(m) {
     icon = symbol('⇄', '#5f6b66');
     name = m.title || 'Trasferimento';
     details = `${accountById(m.from_account_id)?.name} → ${accountById(m.to_account_id)?.name}`;
-    value = money(m.amount);
+    // seen from the receiving account, what counts is the amount that arrived
+    value = m.received_amount == null ? money(m.amount) : state.view.screen === 'movements' && state.view.filterAccount === m.to_account_id ? money(m.received_amount) : `${money(m.amount)}<br><span class="small">→ ${money(m.received_amount)}</span>`;
   } else {
     const main = category?.parent_id ? categoryById(category.parent_id) : null;
     icon = m.kind === 'Rettifica' ? symbol('±', '#5f6b66') : categoryIcon(category);

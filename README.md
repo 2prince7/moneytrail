@@ -40,7 +40,7 @@ and open `http://localhost:8000`. It works on the real data: every change is sav
 `database/moneytrail_schema.sql` describes the schema as it is now, already installed, and must not be run again. Later changes go in `database/migrations/`.
 
 - Amounts are signed: negative is money out. The balance of an account is the sum of its transactions and transfers.
-- A transfer is one row and never counts as spending.
+- A transfer is one row and never counts as spending. If a different amount arrives (`received_amount`), the difference changes the net worth only.
 - Every row belongs to a user, and each user sees only their own.
 
 The code only contains the Supabase publishable key. Data is protected by the login and by the RLS rules. The `secret` key and the database password must never be added here, nor any exported CSV.

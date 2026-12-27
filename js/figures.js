@@ -7,12 +7,15 @@ const cents = value => Math.round(value * 100);
 // Planned movements (with a future date) do not count until their day comes.
 const happened = row => Date.parse(row.occurred_at) <= Date.now();
 
+// What arrives in the second account: almost always the same amount that left the first.
+export const received = transfer => transfer.received_amount ?? transfer.amount;
+
 export function balances(until = Infinity) {
   const totals = new Map(state.accounts.map(a => [a.id, 0]));
   const add = (id, value) => totals.set(id, (totals.get(id) ?? 0) + value);
   const counts = row => happened(row) && Date.parse(row.occurred_at) < until;
   for (const t of state.transactions) if (counts(t)) add(t.account_id, cents(t.amount));
-  for (const t of state.transfers) if (counts(t)) { add(t.from_account_id, -cents(t.amount)); add(t.to_account_id, cents(t.amount)); }
+  for (const t of state.transfers) if (counts(t)) { add(t.from_account_id, -cents(t.amount)); add(t.to_account_id, cents(received(t))); }
   for (const [id, value] of totals) totals.set(id, value / 100);
   return totals;
 }
@@ -68,8 +71,9 @@ export function netWorthHistory() {
   const now = dayKey(Date.now()).slice(0, 7), changes = new Map();
   let first = now;
   for (const row of rows) { const month = dayKey(row.occurred_at).slice(0, 7); if (month < first) first = month; }
-  // transfers do not change the total
-  for (const t of state.transactions.filter(happened)) { const month = dayKey(t.occurred_at).slice(0, 7); changes.set(month, (changes.get(month) ?? 0) + cents(t.amount)); }
+  const add = (row, value) => { const month = dayKey(row.occurred_at).slice(0, 7); changes.set(month, (changes.get(month) ?? 0) + value); };
+  for (const t of state.transactions) if (happened(t)) add(t, cents(t.amount));
+  for (const t of state.transfers) if (happened(t)) add(t, cents(received(t)) - cents(t.amount)); // zero, unless a different amount arrived
   const points = [];
   let total = 0;
   for (let month = first; month <= now; month = shiftMonth(month, 1)) {

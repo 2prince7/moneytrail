@@ -105,10 +105,7 @@ export function planImport(text) {
       if (!match) continue;
       paired.add(out).add(match);
       const from_account_id = accountIds.get(out.account), to_account_id = accountIds.get(match.account), occurred_at = new Date(out.time).toISOString();
-      plan.transfers.push({ cashew_id: out['transaction id'], from_account_id, to_account_id, title: out.title || null, amount: -out.cents / 100, note: null, occurred_at });
-      // A few cents may be missing on one side: the difference is kept, so every balance stays the same as in Cashew.
-      const difference = match.cents + out.cents;
-      if (difference) plan.transactions.push({ cashew_id: match['transaction id'], account_id: to_account_id, category_id: null, kind: 'Rettifica', title: 'Differenza su trasferimento', amount: difference / 100, note: null, occurred_at });
+      plan.transfers.push({ cashew_id: out['transaction id'], from_account_id, to_account_id, title: out.title || null, amount: -out.cents / 100, received_amount: match.cents === -out.cents ? null : match.cents / 100, note: null, occurred_at });
     }
   };
   const same = (r, out) => r.cents === -out.cents;

@@ -120,6 +120,7 @@ Table transfer {
   from_account_id uuid [not null]
   to_account_id uuid [not null, note: 'different from from_account_id']
   amount numeric(12,2) [not null, note: 'always positive']
+  received_amount numeric(12,2) [note: 'only when a different amount arrives']
   title text
   occurred_at timestamptz [not null]
   cashew_id text [note: 'id of the outgoing half in Cashew']

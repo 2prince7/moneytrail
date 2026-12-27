@@ -113,6 +113,7 @@ create table public.transfer (
   to_account_id    uuid not null,
   title            text,
   amount           numeric(12,2) not null check (amount > 0),
+  received_amount  numeric(12,2),                           -- only when a different amount arrives, e.g. 49 out and 50 in
   note             text,
   occurred_at      timestamptz not null default now(),
   cashew_id        text,                                    -- id of the outgoing half in Cashew
@@ -120,6 +121,7 @@ create table public.transfer (
   unique (user_id, cashew_id),
   foreign key (user_id, from_account_id) references public.account (user_id, id) on delete restrict,
   foreign key (user_id, to_account_id)   references public.account (user_id, id) on delete restrict,
+  constraint transfer_received_amount check (received_amount > 0 and received_amount <> amount),
   constraint transfer_two_accounts check (from_account_id <> to_account_id)
 );
 create index on public.transfer (user_id, occurred_at desc);
