@@ -17,6 +17,12 @@ export function storedUser() {
   try { return JSON.parse(localStorage.getItem(`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`))?.user ?? null; } catch { return null; }
 }
 
+// The name belongs to the account, so it is the same on every device.
+export async function saveUserName(name) {
+  const { error } = await auth.updateUser({ data: { name } });
+  if (error) throw error;
+}
+
 // Supabase answers with 1000 rows at most: longer tables are read in pages.
 const PAGE = 1000;
 async function readAll(table, columns) {

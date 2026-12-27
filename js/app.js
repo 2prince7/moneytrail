@@ -10,7 +10,7 @@ import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList } from './screens/movements.js';
 import { entryScreen } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
-import { settingsScreen } from './screens/settings.js';
+import { settingsScreen, nameBadge } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
 
 const view = () => state.view;
@@ -19,7 +19,7 @@ const DESKTOP = matchMedia('(min-width: 1000px)'); // same width as in css/style
 // ---------- Rendering ----------
 const SCREENS = { home: homeScreen, movements: movementsScreen, entry: entryScreen, analysis: analysisScreen, settings: settingsScreen, accounts: accountsScreen, categories: categoriesScreen, recurring: recurringScreen };
 const TABS = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['movements', 'Movimenti', '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'], ['add'], ['analysis', 'Analisi', '<path d="M5 20v-7M12 20V4M19 20v-11"/>'],
-  ['settings', 'Impostazioni', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
+  ['settings', 'Impostazioni', '<path d="M9.9 5.3L10.1 2.4L13.9 2.4L14.1 5.3L15.3 5.8L17.5 3.9L20.1 6.5L18.2 8.7L18.7 9.9L21.6 10.1L21.6 13.9L18.7 14.1L18.2 15.3L20.1 17.5L17.5 20.1L15.3 18.2L14.1 18.7L13.9 21.6L10.1 21.6L9.9 18.7L8.7 18.2L6.5 20.1L3.9 17.5L5.8 15.3L5.3 14.1L2.4 13.9L2.4 10.1L5.3 9.9L5.8 8.7L3.9 6.5L6.5 3.9L8.7 5.8z"/><circle cx="12" cy="12" r="3"/>']];
 const INSIDE_SETTINGS = ['accounts', 'categories', 'recurring'];
 let lastPlace = '';
 function render() {
@@ -271,6 +271,16 @@ const READ = { // text of the field → value of the column. undefined = not val
 
 const fields = {
   filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); },
+  async userName(input) {
+    const before = state.userName, name = input.value.trim();
+    const show = value => { state.userName = value; if ($('#user-name')) { $('#user-name').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
+    show(name);
+    try { await db.saveUserName(name); } catch (error) {
+      console.error(error);
+      show(before);
+      toast('Nome non salvato. Controlla la connessione e riprova.');
+    }
+  },
   analysisAccount(input) { view().account = input.value; render(); },
   row(input) {
     const { table, column } = input.dataset, row = openRow(table), text = input.value.trim(), value = READ[column] ? READ[column](text, row) : text;
@@ -420,7 +430,7 @@ db.onSaveError(async error => {
 db.auth.onAuthStateChange((event, session) => {
   const user = session?.user ?? (event === 'SIGNED_OUT' ? null : db.storedUser()), userId = user?.id ?? null;
   if (userId === state.userId && event !== 'INITIAL_SESSION') return; // e.g. automatic token refresh
-  Object.assign(state, { userId, email: user?.email ?? '', signedIn: !!userId, accounts: [], categories: [], recurring: [], transactions: [], transfers: [] });
+  Object.assign(state, { userId, email: user?.email ?? '', userName: user?.user_metadata?.name ?? '', signedIn: !!userId, accounts: [], categories: [], recurring: [], transactions: [], transfers: [] });
   resetView();
   // outside the callback: supabase-js does not accept other calls inside it
   if (userId) setTimeout(start);

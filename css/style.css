@@ -141,7 +141,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 
 /* ---------- Settings ---------- */
 .profile { display: flex; align-items: center; gap: 14px; margin: 16px 0 14px; padding: 16px; border-radius: 22px; box-shadow: var(--shadow); background: radial-gradient(120% 150% at 100% 0, var(--tint-strong), transparent 62%), var(--tint); }
-.profile .icon { width: 58px; height: 58px; font-size: 25px; background: var(--card); color: var(--accent-text); }
+:root .profile .icon.icon { width: 58px; height: 58px; font-size: 25px; border-radius: 18px; background: var(--card); color: var(--accent-text); }
 .profile input { background: none; font-size: 23px; font-weight: 750; letter-spacing: -.01em; padding: 0 6px; }
 .profile input::placeholder { color: var(--ink); opacity: .6; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }

@@ -21,7 +21,7 @@ const emptyView = () => ({
   flow: 'Spesa', account: '', openCategory: null,
 });
 
-export const state = { signedIn: false, userId: null, email: '', accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
+export const state = { signedIn: false, userId: null, email: '', userName: '', accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
 export const resetView = () => { state.view = emptyView(); };
 
 export const accountById = id => state.accounts.find(a => a.id === id);
