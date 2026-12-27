@@ -67,7 +67,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 #app { position: relative; height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
 #screen { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .pad { padding: 20px 16px; }
-.pad > h1 { padding: 14px 4px 0; }
+.pad > h1, .title-row { padding: 14px 4px 0; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-right: 0; }
 #screen > .pad { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } /* room for the bottom message */
 
 /* ---------- Cards ---------- */
@@ -229,20 +230,19 @@ textarea { font: inherit; }
 .chart .cross { stroke: var(--dim); }
 .chart .in { fill: var(--in); }
 .chart .out { fill: var(--out); }
-.chart polyline { fill: none; stroke: var(--in); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart circle { fill: var(--in); stroke: var(--card); stroke-width: 2; }
+.chart .curve { fill: none; stroke: var(--in); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.chart circle { fill: var(--in); stroke: var(--card); stroke-width: 3; }
 .tip { width: max-content; position: absolute; z-index: 1; top: 0; display: grid; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .columns .rows { margin-bottom: 14px; }
 .month { display: inline-block; }
 .month::first-letter { text-transform: uppercase; }
 
 #movement-list { margin-top: 8px; }
-#filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
 .filter-button { display: flex; align-items: center; gap: 9px; font-weight: 600; background: var(--tint); }
 .filter-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .filter-button[aria-expanded=true] { background: var(--tint-strong); }
 .count { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #fff; font-size: 13px; }
-.used { display: flex; flex: 1; align-items: center; gap: 8px; }
+.used { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .brand, #tabs .add span { display: none; }
 
 .pad > .hero { margin: 0 0 14px; }
@@ -270,7 +270,8 @@ textarea { font: inherit; }
 /* Ring of the net worth */
 .donut { position: relative; width: 210px; margin: 14px auto 4px; }
 .donut svg { display: block; transform: rotate(-90deg); }
-.donut circle { fill: none; stroke-width: 15; cursor: pointer; }
+.donut circle { fill: none; stroke-width: 16; cursor: pointer; }
+.donut path { stroke-linejoin: round; cursor: pointer; }
 .donut p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .donut .num { font-size: 24px; }
 .dot { flex: none; width: 13px; height: 13px; border-radius: 4px; }
@@ -376,12 +377,11 @@ textarea { font: inherit; }
   #tabs > :not(.brand, .add) { order: 1; }
 
   .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
-  .columns.side { grid-template-columns: 280px 1fr; }
   .columns .full { grid-column: 1 / -1; }
   .columns .heading { margin-top: 0; }
   .columns .heading .link { min-height: 0; }
-  .filters, .aside { position: sticky; top: 28px; }
-  .filters .grid2 { grid-template-columns: 1fr; }
+  .aside { position: sticky; top: 28px; }
+  .filters { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 0 10px; }
 
   .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; align-items: end; margin-top: 16px; }
   .controls .segments, .controls .field { margin: 0; }

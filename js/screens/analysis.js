@@ -60,6 +60,27 @@ const grid = ({ ticks, y }) => ticks.map(t => `<line class="grid" x1="${LEFT}" x
 // a bar with a round top, standing on the zero line
 const bar = (name, x, width, top) => { const h = BOTTOM - top, r = Math.min(3, h); return h < 0.5 ? '' : `<path class="${name}" d="M${x} ${BOTTOM}v${-(h - r)}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`; };
 
+// A soft line through all the points. It never goes above or below the values next to it, so it shows no peak that does not exist.
+function curve(points) {
+  const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const tangents = points.map((_, i) => {
+    const before = slopes[i - 1] ?? slopes[i], after = slopes[i] ?? before;
+    return before * after <= 0 ? 0 : 2 * before * after / (before + after);
+  });
+  return points.slice(1).reduce((path, [x, y], i) => {
+    const [fromX, fromY] = points[i], third = (x - fromX) / 3;
+    return `${path}C${[fromX + third, fromY + tangents[i] * third, x - third, y - tangents[i + 1] * third, x, y].map(n => n.toFixed(2)).join()}`;
+  }, `M${points[0].join()}`);
+}
+// A slice of the ring, from and to in turns. The corners are round because the shape is drawn smaller and its thick outline fills the rest.
+function slicePath(from, to) {
+  const INNER = 39, OUTER = 55, GAP = 2, turn = 2 * Math.PI, length = (to - from) * turn * INNER;
+  const round = Math.max(0.3, Math.min(4, (length - GAP) / 2 - 0.1)), at = (radius, angle) => `${(60 + radius * Math.cos(angle)).toFixed(2)} ${(60 + radius * Math.sin(angle)).toFixed(2)}`;
+  const side = radius => { const cut = Math.min((GAP / 2 + round) / radius, (to - from) * turn / 2 - 0.001); return [from * turn + cut, to * turn - cut]; };
+  const outer = OUTER - round, inner = INNER + round, [a, b] = side(outer), [c, d] = side(inner);
+  return `d="M${at(outer, a)}A${outer} ${outer} 0 ${+(b - a > Math.PI)} 1 ${at(outer, b)}L${at(inner, d)}A${inner} ${inner} 0 ${+(d - c > Math.PI)} 0 ${at(inner, c)}z" stroke-width="${2 * round}"`;
+}
+
 // ---------- Trend ----------
 const STEP = { month: 'Settimana', year: 'Mese', all: 'Anno' };
 const steps = () => flowSteps(currentPeriod(), state.view.account);
@@ -104,11 +125,10 @@ function compositionCard(period) {
   if (!types.length) return '<p class="dim" style="padding:0 4px">Nessun saldo in questo periodo.</p>';
   const slices = types.filter(t => t.total > 0), whole = sum(slices.map(t => t.total)), share = value => value > 0 && whole ? percent(value, whole) : '';
   let from = 0;
-  const gap = slices.length > 1 ? 0.8 : 0; // hundredths of the circle left empty between slices
   const ring = slices.map(t => {
-    const size = t.total / whole * 100, arc = `<circle data-action="openBar" data-id="${t.id}" cx="60" cy="60" r="47" pathLength="100" stroke="${t.color}" stroke-dasharray="${Math.max(0.2, size - gap)} 100" stroke-dashoffset="${-from}"><title>${t.name}: ${money(t.total)} (${share(t.total)})</title></circle>`;
-    from += size;
-    return arc;
+    const start = from, title = `<title>${t.name}: ${money(t.total)} (${share(t.total)})</title>`, same = `data-action="openBar" data-id="${t.id}" stroke="${t.color}"`;
+    from += t.total / whole;
+    return slices.length > 1 ? `<path ${same} fill="${t.color}" ${slicePath(start, from)}>${title}</path>` : `<circle ${same} cx="60" cy="60" r="47">${title}</circle>`;
   }).join('');
   return `<div class="card padded"><h3>Com'è composto</h3>
       <div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="Patrimonio per tipo di conto">${ring}</svg><p><span class="dim small">Totale</span><span class="num">${moneyShort(sum(types.map(t => t.total)))}</span></p></div></div>
@@ -126,13 +146,13 @@ function historyCard() {
   const every = Math.ceil(points.length / 5);
   return `<div class="card padded"><h3>Nel tempo</h3>
     <div class="chart" id="worth"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio alla fine di ogni mese">${grid(axis)}
-      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/><polyline points="${xy.map(p => p.join()).join(' ')}"/>
-      <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="5"/>
+      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/><path class="curve" d="${curve(xy)}" data-points="${xy.map(p => p.join()).join(' ')}"/>
+      <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="6"/>
       ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${xy[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div></div>`;
 }
 
 function moveDot(chart, i) {
-  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('polyline').getAttribute('points').split(' ').at(i).split(',');
+  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('.curve').dataset.points.split(' ').at(i).split(',');
   dot.setAttribute('cx', cx);
   dot.setAttribute('cy', cy);
 }
