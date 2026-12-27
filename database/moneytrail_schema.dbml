@@ -97,6 +97,7 @@ Table recurring_transaction {
   unit recurrence_unit [not null, default: 'Mese']
   start_date date [not null, note: 'dates are always counted from here']
   next_date date [not null, note: 'next occurrence to confirm']
+  covers_months smallint [note: 'copied to every occurrence']
   archived_at timestamptz [note: 'set = ended']
   created_at timestamptz [not null]
   indexes { (user_id, id) [unique] }
@@ -112,6 +113,7 @@ Table transaction {
   title text
   amount numeric(12,2) [not null, note: 'signed, not zero']
   note text
+  covers_months smallint [note: 'expense paid at once for several months: spread over them in the analysis']
   is_opening boolean [not null, default: false, note: 'only Rettifica: first balance of an account, not a gain']
   occurred_at timestamptz [not null]
   created_at timestamptz [not null]

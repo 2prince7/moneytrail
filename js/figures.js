@@ -38,19 +38,34 @@ export function shiftMonth(month, step) {
 }
 
 // Without a chosen account, those kept apart from the net worth do not count here either.
-const relevant = account => state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (account ? t.account_id === account : inNetWorth(accountById(t.account_id))));
+const relevant = (account, spread) => {
+  const rows = state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (account ? t.account_id === account : inNetWorth(accountById(t.account_id))));
+  return spread ? rows.flatMap(shares) : rows;
+};
+
+// An expense that covers several months, divided over them from the month of the payment. Months still to come do not count yet.
+export const coveredMonths = t => Array.from({ length: t.covers_months ?? 1 }, (_, i) => shiftMonth(dayKey(t.occurred_at).slice(0, 7), i));
+function shares(t) {
+  if (!t.covers_months) return [t];
+  const total = cents(t.amount), share = Math.trunc(total / t.covers_months), rest = Math.abs(total % t.covers_months); // the first months take the leftover cents
+  const now = dayKey(Date.now()).slice(0, 7), day = new Date(t.occurred_at).getDate();
+  return coveredMonths(t).filter(month => month <= now).map((month, i) => {
+    const [year, m] = month.split('-').map(Number), when = new Date(year, m - 1, Math.min(day, new Date(year, m, 0).getDate()), 12);
+    return { ...t, amount: (share + (i < rest ? Math.sign(total) : 0)) / 100, occurred_at: when.toISOString() };
+  });
+}
 
 function totals(rows) {
   const income = sum(rows.filter(t => t.kind === 'Entrata').map(t => t.amount));
   const spent = -sum(rows.filter(t => t.kind === 'Spesa').map(t => t.amount));
   return { income, spent, saved: sum([income, -spent]) };
 }
-export const flows = (period, account) => totals(relevant(account).filter(t => inPeriod(t, period)));
+export const flows = (period, account, spread) => totals(relevant(account, spread).filter(t => inPeriod(t, period)));
 
 // Totals of the main categories, the largest first, each with its subcategories.
-export function byCategory(period, kind, account) {
+export function byCategory(period, kind, account, spread) {
   const totals = new Map();
-  for (const t of relevant(account)) {
+  for (const t of relevant(account, spread)) {
     if (t.kind !== kind || !inPeriod(t, period)) continue;
     const category = categoryById(t.category_id), mainId = category?.parent_id ?? t.category_id;
     if (!totals.has(mainId)) totals.set(mainId, { id: mainId, total: 0, subs: new Map() });
@@ -64,8 +79,8 @@ export function byCategory(period, kind, account) {
 
 // A period divided in smaller ones: everything → years → months → weeks.
 // "period" is what a step opens. Weeks have the days "from" and "to" instead: 1–7, 8–14 and so on.
-export function flowSteps(period, account) {
-  const rows = relevant(account);
+export function flowSteps(period, account, spread) {
+  const rows = relevant(account, spread);
   if (period.length === 7) {
     const inMonth = rows.filter(t => inPeriod(t, period)), [year, month] = period.split('-').map(Number), days = new Date(year, month, 0).getDate();
     return [1, 8, 15, 22, 29].filter(from => from <= days).map(from => {

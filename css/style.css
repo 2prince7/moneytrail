@@ -258,6 +258,15 @@ textarea { font: inherit; }
 .sections button { border-radius: 0; color: var(--dim); border-bottom: 3px solid transparent; margin-bottom: -1.5px; }
 .sections [aria-pressed=true] { background: none; color: var(--accent-text); border-color: var(--accent-text); }
 
+/* Account and view of the expenses, side by side */
+.controls:has(.mode) { display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 10px; }
+.controls:has(.mode) > * { grid-column: 1 / -1; min-width: 0; }
+.controls > .field:not(.mode) { grid-column: 1; }
+.controls > .mode { grid-column: 2; }
+.controls .mode .segments { margin: 5px 0 0; background-color: var(--tint); box-shadow: none; }
+.controls .mode button { font-size: 15px; color: var(--ink); }
+.controls > .hint { margin-top: 8px; }
+
 /* Months in a table */
 .rows.table > li:not(:has(> button)), .rows.table:not(.bars) > li:not(.fold) > button { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 6px; width: 100%; text-align: right; }
 .table > li > :first-child, .table b { text-align: left; }
@@ -395,6 +404,12 @@ textarea { font: inherit; }
   .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; align-items: end; margin-top: 16px; }
   .controls .segments, .controls .field { margin: 0; }
   .controls .field { grid-column: 3; grid-row: 1; }
+  .controls:has(.mode) { grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+  .controls:has(.mode) > .segments { grid-area: 1 / 1; }
+  .controls:has(.mode) > .period { grid-area: 1 / 2; }
+  .controls:has(.mode) > .field:not(.mode) { grid-area: 2 / 1; }
+  .controls > .mode { grid-area: 2 / 2; }
+  .controls > .hint { margin: 0; }
   .controls.two { grid-template-columns: 1fr 1fr; }
   .controls.two .field { grid-column: 2; }
   .pad > .flows { margin: 18px 0; gap: 14px; }

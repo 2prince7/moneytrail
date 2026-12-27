@@ -29,15 +29,18 @@ function periodControls() {
   return segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], period) + (period === 'all' ? '' : stepper(period === 'month' ? monthName(at) : at.slice(0, 4), last));
 }
 const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
+// Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
+const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Pagato'], ['1', 'Spalmato']], state.view.spread ? '1' : '')}</div>
+  ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono divise tra quei mesi.' : 'Nessuna spesa copre più mesi: attiva l\'opzione quando la aggiungi o la modifichi.'}</p>` : ''}`;
 const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 
 // ---------- Categories ----------
 function categoriesSection() {
-  const { flow, account, openCategory } = state.view, period = currentPeriod(), { income, spent } = flows(period, account), list = byCategory(period, flow, account);
+  const { flow, account, openCategory, spread } = state.view, period = currentPeriod(), { income, spent } = flows(period, account, spread), list = byCategory(period, flow, account, spread);
   const choice = (id, label, value, color) => `<button data-action="chooseFlow" data-id="${id}" aria-pressed="${flow === id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   const total = flow === 'Spesa' ? spent : income, color = flow === 'Spesa' ? 'var(--out)' : 'var(--in)';
-  return `<div class="controls">${periodControls()}${accountFilter()}</div>
+  return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
     <div class="flows two">${choice('Spesa', 'Uscite', spent, 'minus')}${choice('Entrata', 'Entrate', income, 'plus')}</div>
     ${list.length ? `<ul class="rows bars">${list.map(c => {
       const category = categoryById(c.id), open = openCategory === c.id;
@@ -84,16 +87,16 @@ function slicePath(from, to) {
 
 // ---------- Trend ----------
 const STEP = { month: 'Settimana', year: 'Mese', all: 'Anno' };
-const steps = () => flowSteps(currentPeriod(), state.view.account);
+const steps = () => flowSteps(currentPeriod(), state.view.account, state.view.spread);
 const stepName = s => s.from ? `${s.from}–${s.to} ${monthName(state.view.at, { month: 'short' })}` : s.period.length === 4 ? s.period : shortMonth(s.period);
 const stepLetter = s => s.from ? `${s.from}–${s.to}` : s.period.length === 4 ? s.period : monthName(s.period, { month: 'narrow' });
 const stepReadout = s => `<b class="month">${stepName(s)}</b><span>Entrate ${money(s.income)}</span><span>Uscite ${money(s.spent)}</span>`;
 
 function trendSection() {
-  const { period, account } = state.view, { income, spent, saved } = flows(currentPeriod(), account), list = steps();
+  const { period, account, spread } = state.view, { income, spent, saved } = flows(currentPeriod(), account, spread), list = steps();
   const highest = Math.max(...list.map(s => Math.max(s.income, s.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / list.length, width = Math.min(18, slot * 0.34);
   const cells = s => `<b class="month">${stepName(s)}</b><span class="num">${moneyShort(s.income)}</span><span class="num">${moneyShort(s.spent)}</span><span class="num ${tone(s.saved)}">${moneyShort(s.saved)}</span>`;
-  return `<div class="controls">${periodControls()}${accountFilter()}</div>
+  return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
     <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
     ${highest ? `<div class="columns"><div class="card padded">
       <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Uscite</span></div>

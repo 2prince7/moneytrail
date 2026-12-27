@@ -99,6 +99,7 @@ export function recurringScreen() {
           ${edit('recurring_transaction', 'account_id', 'Conto', at => `<select ${at}>${options([...active(state.accounts), ...[accountById(r.account_id)].filter(a => a?.archived_at)].map(a => [a.id, a.name]), r.account_id)}</select>`)}
           ${edit('recurring_transaction', 'every', 'Ogni', text(r.every, 'inputmode="numeric"'))}${edit('recurring_transaction', 'unit', 'Periodo', at => `<select ${at}>${options(UNITS, r.unit)}</select>`)}</div>
           ${edit('recurring_transaction', 'next_date', 'Prossima data', at => whenInput('date', `${at} min="${today()}"`, r.next_date))}
+          ${r.amount < 0 ? edit('recurring_transaction', 'covers_months', 'Mesi coperti da ogni pagamento', text(r.covers_months, 'inputmode="numeric" placeholder="Solo il mese in cui paghi"')) : ''}
           <div class="actions" style="justify-content:flex-end">${state.transactions.some(t => t.recurring_transaction_id === r.id) ? `<button class="link" data-action="toggleArchive" data-table="recurring_transaction">${r.archived_at ? 'Riattiva' : 'Termina'}</button>` : '<button class="link" data-action="deleteRow" data-table="recurring_transaction">Elimina</button>'}</div></div>` : ''}</li>`;
     }).join('')}</ul>`);
 }

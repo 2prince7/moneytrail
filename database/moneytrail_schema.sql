@@ -84,12 +84,14 @@ create table public.recurring_transaction (
   unit         public.recurrence_unit not null default 'Mese',
   start_date   date not null,                               -- dates are always counted from here, so the 31st stays the 31st
   next_date    date not null,                               -- next occurrence to confirm
+  covers_months smallint,                                   -- copied to every occurrence, see transaction
   archived_at  timestamptz,                                 -- set = ended
   created_at   timestamptz not null default now(),
   unique (user_id, id),
   foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
   foreign key (user_id, category_id) references public.category (user_id, id) on delete restrict,
-  constraint recurring_next_after_start check (next_date >= start_date)
+  constraint recurring_next_after_start check (next_date >= start_date),
+  constraint recurring_covers_months check (covers_months is null or (amount < 0 and covers_months between 2 and 120))
 );
 create index on public.recurring_transaction (user_id, account_id);
 create index on public.recurring_transaction (user_id, category_id);
@@ -105,6 +107,7 @@ create table public.transaction (
   amount                    numeric(12,2) not null,         -- signed: negative = money out
   note                      text,
   is_opening                boolean not null default false, -- first balance of an account: money already there, not a gain
+  covers_months             smallint,                       -- expense paid at once for several months, e.g. 6 for an insurance
   occurred_at               timestamptz not null default now(),
   created_at                timestamptz not null default now(),
   foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
@@ -113,7 +116,8 @@ create table public.transaction (
   constraint transaction_sign check (
     (kind = 'Spesa' and amount < 0) or (kind = 'Entrata' and amount > 0) or (kind = 'Rettifica' and amount <> 0)),
   constraint transaction_category check ((category_id is null) = (kind = 'Rettifica')),
-  constraint transaction_opening check (not is_opening or kind = 'Rettifica')
+  constraint transaction_opening check (not is_opening or kind = 'Rettifica'),
+  constraint transaction_covers_months check (covers_months is null or (kind = 'Spesa' and covers_months between 2 and 120))
 );
 create index on public.transaction (user_id, occurred_at desc);
 create index on public.transaction (user_id, account_id);
@@ -213,10 +217,10 @@ begin
   if not found then return; end if;
 
   if p_add then
-    insert into public.transaction (account_id, category_id, recurring_transaction_id, kind, title, amount, occurred_at)
+    insert into public.transaction (account_id, category_id, recurring_transaction_id, kind, title, amount, covers_months, occurred_at)
     values (r.account_id, r.category_id, r.id,
             case when r.amount < 0 then 'Spesa' else 'Entrata' end::public.transaction_kind,
-            r.title, r.amount, (r.next_date + time '12:00') at time zone 'Europe/Rome');
+            r.title, r.amount, r.covers_months, (r.next_date + time '12:00') at time zone 'Europe/Rome');
   end if;
 
   step := case r.unit

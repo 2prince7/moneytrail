@@ -1,6 +1,6 @@
 // The list of everything recorded, with search and filters.
 import { state, accountById, inNetWorth, categoryById, mainCategories, subcategories } from '../state.js';
-import { movements, sum, balances, accountReturn, lastUpdate } from '../figures.js';
+import { movements, coveredMonths, sum, balances, accountReturn, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
 import { esc, tone, money, signed, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
 
@@ -25,6 +25,7 @@ export function movementRow(m) {
     icon = m.kind === 'Rettifica' ? symbol('scale') : categoryIcon(category);
     name = m.title || category?.name || (m.is_opening ? 'Saldo iniziale' : accountById(m.account_id)?.tracks_return ? 'Aggiornamento valore' : 'Rettifica saldo');
     details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
+    if (m.covers_months) details += ` · copre ${m.covers_months} mesi`;
     value = m.kind === 'Rettifica' ? `<span class="num dim">${signed(m.amount)}</span>` : amountOf(m.amount);
   }
   return `<li><button data-action="edit" data-id="${m.id}">${icon}<span><b>${esc(name)}</b><span class="dim small">${esc(details + future)}</span></span>${value}</button></li>`;
@@ -54,10 +55,10 @@ const valueCard = account => `<div class="card padded value-card"><div class="he
     <form class="inline" data-form="updateValue"><input id="new-value" inputmode="decimal" autocomplete="off" aria-label="Valore di oggi in euro" placeholder="Valore di oggi"><button class="ghost">Aggiorna valore</button></form></div>`;
 
 export function found() {
-  const { search, filterAccount, filterCategory, filterMonth } = state.view, text = search.trim().toLowerCase();
+  const { search, filterAccount, filterCategory, filterMonth, filterSpread } = state.view, text = search.trim().toLowerCase();
   return movements().filter(m => {
     const category = categoryById(m.category_id);
-    if (filterMonth && !dayKey(m.occurred_at).startsWith(filterMonth)) return false;
+    if (filterMonth && !(filterSpread ? coveredMonths(m).includes(filterMonth) : dayKey(m.occurred_at).startsWith(filterMonth))) return false;
     if (filterAccount && ![m.account_id, m.from_account_id, m.to_account_id].includes(filterAccount)) return false;
     if (filterCategory === 'transfers') { if (m.type !== 'Trasferimento') return false; }
     else if (filterCategory && m.category_id !== filterCategory && category?.parent_id !== filterCategory) return false;
@@ -80,8 +81,8 @@ const monthLabel = month => { const text = formatDate(month + '-01', { month: 'l
 
 // The title with the button and, even when the filters are closed, what is being filtered.
 export function filterBar() {
-  const { search, filterMonth, filterAccount, filterCategory, filtersOpen } = state.view;
-  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
+  const { search, filterMonth, filterSpread, filterAccount, filterCategory, filtersOpen } = state.view;
+  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche spalmate)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
   return `<div class="title-row"><h1>Movimenti</h1><button class="filter-button" data-action="toggleFilters" aria-expanded="${filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button></div>
     ${used.length ? `<p class="used small"><span>${esc(used.join(' · '))}</span><button class="link" data-action="clearFilters">Togli</button></p>` : ''}`;
 }

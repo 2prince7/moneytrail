@@ -1,6 +1,6 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, options, segments, today, whenInput } from '../ui.js';
+import { esc, money, readAmount, options, segments, today, whenInput } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -29,6 +29,12 @@ function accountField(name, label, selected) {
   return dropdown(name, label, shown(accountById(selected)), () => accounts.map(a => option('pickAccount', a.id, a.id === selected, shown(a), `data-name="${name}"`)).join(''));
 }
 
+// "Con Spalmato, in Analisi pesa 62,50 € al mese": updated while typing
+export function shareText({ amount, months }) {
+  const value = readAmount(amount), count = Number(months);
+  return value && count >= 2 ? `È un solo pagamento, ma in Analisi con Spalmato pesa ${money(value / count)} al mese.` : 'È un solo pagamento, ma in Analisi con Spalmato viene diviso tra i mesi.';
+}
+
 export function entryScreen() {
   const { draft: d, back } = state.view, titles = [...new Set(state.transactions.map(t => t.title).filter(Boolean))].slice(0, 300);
   const field = (name, label, content) => `<label class="field">${label}${content}</label>`;
@@ -46,6 +52,8 @@ export function entryScreen() {
       ${field('time', 'Ora', whenInput('time', 'data-draft="time" required', d.time))}
     </div>
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}
+    ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="spread" ${d.spread ? 'checked' : ''}>Copre più mesi</label>
+      ${d.spread ? `${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}<p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>
         <p class="dim small" style="margin-top:8px">${d.date > today() ? 'La troverai nella Home da confermare quando arriva il giorno.' : 'Questa viene salvata subito. Le prossime le troverai nella Home, da confermare.'}</p>` : ''}`}

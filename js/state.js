@@ -11,11 +11,12 @@ const emptyView = () => ({
   draft: null,             // what is being added or edited
   adding: null,            // new category typed inside the entry screen: 'category' | 'subcategory'
   openId: null,            // open account, category or recurring transaction
-  search: '', filterAccount: '', filterCategory: '', filterMonth: '', filtersOpen: false, // movements
+  search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, filtersOpen: false, // movements
   shown: 60,               // how many movements are drawn
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all
   flow: 'Spesa', account: '', openCategory: null,
+  spread: false,           // expenses that cover several months: false = when paid, true = divided over the months
 });
 
 export const state = { signedIn: false, userId: null, email: '', userName: '', accountTypes: [], accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
