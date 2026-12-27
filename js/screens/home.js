@@ -24,6 +24,6 @@ export function homeScreen() {
       <h2 class="section">Conti</h2>
       <ul class="rows">${accounts.map(a => `<li><button data-action="showAccount" data-id="${a.id}"><span class="icon emoji" style="--group:${esc(a.color)}" aria-hidden="true">${esc([...a.name][0].toUpperCase())}</span><b>${esc(a.name)}</b><span class="num">${money(values.get(a.id))}</span></button></li>`).join('')}</ul>
       <div class="heading section"><h2>Ultimi movimenti</h2>${latest.length ? '<button class="link" data-action="go" data-id="movements">Vedi tutti</button>' : ''}</div>
-      ${latest.length ? `<ul class="rows">${latest.map(movementRow).join('')}</ul>` : '<p class="dim" style="padding:0 4px">Tocca + per aggiungere il primo movimento, oppure importa lo storico da Cashew nelle Impostazioni.</p>'}
+      ${latest.length ? `<ul class="rows">${latest.map(movementRow).join('')}</ul>` : '<p class="dim" style="padding:0 4px">Tocca + per aggiungere il primo movimento.</p>'}
     </div>`;
 }

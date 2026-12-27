@@ -5,22 +5,21 @@ import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, toast, hi
 import { balances, nextOccurrence } from './figures.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
-import { planImport } from './cashew.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList } from './screens/movements.js';
 import { entryScreen } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart } from './screens/analysis.js';
 import { settingsScreen } from './screens/settings.js';
-import { accountsScreen, categoriesScreen, recurringScreen, importScreen } from './screens/manage.js';
+import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
 
 const view = () => state.view;
 
 // ---------- Rendering ----------
-const SCREENS = { home: homeScreen, movements: movementsScreen, entry: entryScreen, analysis: analysisScreen, settings: settingsScreen, accounts: accountsScreen, categories: categoriesScreen, recurring: recurringScreen, import: importScreen };
+const SCREENS = { home: homeScreen, movements: movementsScreen, entry: entryScreen, analysis: analysisScreen, settings: settingsScreen, accounts: accountsScreen, categories: categoriesScreen, recurring: recurringScreen };
 const TABS = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['movements', 'Movimenti', '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'], ['add'], ['analysis', 'Analisi', '<path d="M5 20v-7M12 20V4M19 20v-11"/>'],
   ['settings', 'Impostazioni', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
-const INSIDE_SETTINGS = ['accounts', 'categories', 'recurring', 'import'];
+const INSIDE_SETTINGS = ['accounts', 'categories', 'recurring'];
 let lastPlace = '';
 function render() {
   const { screen } = view(), scroll = screen === lastPlace ? $('#screen').scrollTop : 0;
@@ -154,13 +153,13 @@ const actions = {
   retry() { start(); return false; }, // false = do not redraw now
   go({ id }) {
     const { screen } = view();
-    Object.assign(view(), { screen: id, draft: null, adding: null, openId: null, importing: null });
+    Object.assign(view(), { screen: id, draft: null, adding: null, openId: null });
     if (id === 'movements' && screen !== 'entry') Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', shown: 60 });
   },
   chooseTheme({ id }) { window.theme.choose(id); },
 
   // Movements
-  add() { Object.assign(view(), { back: ['entry', 'import'].includes(view().screen) ? 'home' : view().screen, screen: 'entry', draft: emptyDraft() }); },
+  add() { Object.assign(view(), { back: view().screen === 'entry' ? 'home' : view().screen, screen: 'entry', draft: emptyDraft() }); },
   edit({ id }) {
     const transfer = openRow('transfer', id), row = transfer ?? openRow('transaction', id);
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });
@@ -238,10 +237,6 @@ const actions = {
     const row = openRow(table, id);
     removeWithUndo(`Eliminato: ${row.name ?? row.title ?? 'voce ricorrente'}`, rowsOf(table), row, table);
   },
-
-  // Import
-  cancelImport() { view().importing = null; },
-  runImport() { runImport(view().importing.plan); },
 };
 
 document.addEventListener('click', event => {
@@ -291,12 +286,6 @@ const fields = {
     const real = readAmount(input.value, { negative: true });
     if (real === undefined) toast('Scrivi un importo valido');
     else if (adjustBalance(view().openId, real)) toast('Saldo aggiornato');
-    render();
-  },
-  async importFile(input) {
-    const [file] = input.files;
-    if (!file) return;
-    try { view().importing = { plan: planImport(await file.text()) }; } catch (error) { console.error(error); toast(error.message); }
     render();
   },
 };
@@ -367,31 +356,6 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   forms[event.target.dataset.form]?.(event.target);
 });
-
-// ---------- Import ----------
-// Every step can be repeated safely: if the signal drops halfway, the next try completes it.
-async function runImport(plan) {
-  flushDelete();
-  view().importing = { progress: 0, total: plan.transactions.length + plan.transfers.length };
-  render();
-  const step = done => { view().importing.progress += done; if ($('#import-progress')) $('#import-progress').textContent = view().importing.progress; };
-  let message = 'Importazione completata';
-  try {
-    await db.insertRows('account', plan.accounts);
-    await db.insertRows('category', plan.categories.filter(c => !c.parent_id));
-    await db.insertRows('category', plan.categories.filter(c => c.parent_id));
-    await db.upsertImported('transaction', plan.transactions, step);
-    await db.upsertImported('transfer', plan.transfers, step);
-    await db.insertRows('recurring_transaction', plan.recurring);
-    for (const id of plan.unusedCategories) await db.deleteRow('category', id);
-  } catch (error) {
-    console.error(error);
-    message = 'Importazione interrotta. Controlla la connessione e scegli di nuovo il file.';
-  }
-  Object.assign(view(), { importing: null, screen: message === 'Importazione completata' ? 'home' : 'import' });
-  await start();
-  toast(message);
-}
 
 // ---------- Startup ----------
 const cacheData = () => {

@@ -1,7 +1,7 @@
-// The lists behind the movements: accounts, categories, recurring transactions, and the import.
+// The lists behind the movements: accounts, categories, recurring transactions.
 import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, GROUPS, UNITS } from '../state.js';
 import { balances } from '../figures.js';
-import { esc, backTo, money, options, plural, amountText, formatDate, today } from '../ui.js';
+import { esc, backTo, money, options, amountText, formatDate, today } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
 const byArchived = (a, b) => !!a.archived_at - !!b.archived_at;
@@ -69,21 +69,4 @@ export function recurringScreen() {
           ${edit('recurring_transaction', 'next_date', 'Prossima data', text(r.next_date, `type="date" min="${today()}"`))}
           <div class="actions" style="justify-content:flex-end">${state.transactions.some(t => t.recurring_transaction_id === r.id) ? `<button class="link" data-action="toggleArchive" data-table="recurring_transaction">${r.archived_at ? 'Riattiva' : 'Termina'}</button>` : '<button class="link" data-action="deleteRow" data-table="recurring_transaction">Elimina</button>'}</div></div>` : ''}</li>`;
     }).join('')}</ul>`);
-}
-
-export function importScreen() {
-  const { importing } = state.view;
-  if (importing?.progress !== undefined) return page('Importa', `<div class="card padded" style="margin-top:16px" role="status"><b>Importazione in corso</b><p class="dim" style="margin-top:6px"><span id="import-progress">${importing.progress}</span> di ${importing.total} movimenti. Non chiudere l'app.</p></div>`);
-  if (importing) {
-    const { plan } = importing, line = (label, value) => `<li><span>${label}</span><span class="num">${value}</span></li>`;
-    return page('Importa', `<p class="dim" style="margin:10px 4px 14px">Controlla prima di salvare. Il patrimonio deve essere uguale a quello che vedi in Cashew.</p>
-      <ul class="rows">${line('Patrimonio nel file', money(plan.total))}${line('Spese ed entrate', plan.transactions.filter(t => t.kind !== 'Rettifica').length)}${line('Trasferimenti', plan.transfers.length)}${line('Rettifiche di saldo', plan.transactions.filter(t => t.kind === 'Rettifica').length)}
-        ${line('Conti nuovi', plan.accounts.length)}${line('Categorie e sottocategorie nuove', plan.categories.length)}${line('Ricorrenti nuove', plan.recurring.length)}</ul>
-      ${plan.loneTransfers ? `<p class="dim small" style="margin:12px 4px 0">${plural(plan.loneTransfers, 'trasferimento ha', 'trasferimenti hanno')} solo una delle due metà nel file: diventa una rettifica, così i saldi restano giusti.</p>` : ''}
-      ${plan.unusedCategories.length ? `<p class="dim small" style="margin:12px 4px 0">Le categorie di esempio che non usi verranno tolte.</p>` : ''}
-      <button class="main" style="margin-top:18px" data-action="runImport">Importa</button><p class="apart"><button class="link" data-action="cancelImport">Annulla</button></p>`);
-  }
-  return page('Importa', `<p style="margin:12px 4px 16px">Porta qui tutto lo storico di Cashew. Su Google Drive apri la cartella Cashew, scarica il file <b style="font-weight:650">outbox.csv</b> e poi sceglilo qui. Prima di salvare vedrai un riepilogo.</p>
-    <label class="field">File CSV<input type="file" id="import-file" accept=".csv,text/csv" data-field="importFile" style="padding-top:11px"></label>
-    <p class="dim small" style="margin:14px 4px 0">Puoi ripeterlo quando vuoi: i movimenti già importati vengono aggiornati, non duplicati. Se ne hai modificato uno qui, torna com'era in Cashew.</p>`);
 }

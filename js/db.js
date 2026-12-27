@@ -74,13 +74,3 @@ export const saveOrder = (table, list) => {
 
 // Adds the next occurrence of a recurring transaction, or skips it. The database moves the date forward.
 export const advanceRecurring = (id, date, add) => run(client.rpc('advance_recurring', { p_id: id, p_date: date, p_add: add }));
-
-// ---------- Import ----------
-export const insertRows = async (table, rows) => { if (rows.length) await run(client.from(table).insert(rows)); };
-// Rows already imported are updated, not duplicated.
-export async function upsertImported(table, rows, onProgress) {
-  for (let i = 0; i < rows.length; i += 500) {
-    await run(client.from(table).upsert(rows.slice(i, i + 500), { onConflict: 'user_id,cashew_id' }));
-    onProgress(Math.min(500, rows.length - i));
-  }
-}

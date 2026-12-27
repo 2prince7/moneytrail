@@ -226,3 +226,4 @@ input[type=color] { padding: 6px; }
 .chart circle { fill: var(--in); stroke: var(--card); stroke-width: 2; }
 .readout { min-height: 22px; font-size: 14px; margin-top: 10px; }
 .month::first-letter { text-transform: uppercase; }
+.tile:last-child:nth-child(odd) { grid-column: 1 / -1; }

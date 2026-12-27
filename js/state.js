@@ -5,7 +5,7 @@ export const GROUPS = ['Liquido', 'Emergenza', 'Investito'];
 export const UNITS = [['Giorno', 'giorni'], ['Settimana', 'settimane'], ['Mese', 'mesi'], ['Anno', 'anni']];
 
 const emptyView = () => ({
-  screen: 'home',          // home | movements | entry | analysis | settings | accounts | categories | recurring | import
+  screen: 'home',          // home | movements | entry | analysis | settings | accounts | categories | recurring
   back: 'home',            // where the entry screen returns to
   draft: null,             // what is being added or edited
   adding: null,            // new category typed inside the entry screen: 'category' | 'subcategory'
@@ -14,7 +14,6 @@ const emptyView = () => ({
   shown: 60,               // how many movements are drawn
   period: 'month', at: today().slice(0, 7), // analysis: month | year | all
   flow: 'Spesa', account: '', openCategory: null,
-  importing: null,         // { fileName, plan } or { progress }
 });
 
 export const state = { signedIn: false, userId: null, email: '', accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
