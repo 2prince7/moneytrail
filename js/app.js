@@ -94,11 +94,11 @@ const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
   return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese',
-    picking: 'category', autoTitle: storage.readAutoTitle() }; // picking: the open list, category | subcategory | null
+    open: null, autoTitle: storage.readAutoTitle() }; // open: the open list, category | subcategory | accountId | toId
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
-  return { ...emptyDraft(), id: row.id, picking: null, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
+  return { ...emptyDraft(), id: row.id, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
     title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '' };
 }
 
@@ -107,11 +107,10 @@ function fillTitle() {
   const { draft } = view();
   if (draft.autoTitle) draft.title = categoryById(draft.categoryId)?.name ?? '';
 }
-function setCategory(id, picking) {
-  Object.assign(view().draft, { categoryId: id, picking });
+function setCategory(id) {
+  Object.assign(view().draft, { categoryId: id, open: null });
   view().adding = null;
   fillTitle();
-  setTimeout(() => $('#picker')?.scrollIntoView({ block: 'nearest' })); // closing a list moves everything up
 }
 
 function saveEntry() {
@@ -193,13 +192,19 @@ const actions = {
   },
 
   // Entry screen
-  chooseType({ id }) { Object.assign(view().draft, { type: id, ...(id === 'Trasferimento' && { repeat: false }) }); setCategory(null, 'category'); },
+  chooseType({ id }) { Object.assign(view().draft, { type: id, ...(id === 'Trasferimento' && { repeat: false }) }); setCategory(null); },
   pickCategory({ id }) {
     const { categoryId } = view().draft, current = categoryById(categoryId), same = (current?.parent_id ?? current?.id) === id;
-    setCategory(same ? categoryId : id, active(subcategories(id)).length ? 'subcategory' : null);
+    setCategory(same ? categoryId : id);
   },
-  pickSubcategory({ id }) { setCategory(view().draft.categoryId === id ? categoryById(id).parent_id : id, null); },
-  reopen({ id }) { view().draft.picking = id; view().adding = null; },
+  pickSubcategory({ id }) { setCategory(id); },
+  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null }); },
+  openList({ id }) {
+    const { draft } = view();
+    draft.open = draft.open === id ? null : id;
+    view().adding = null;
+    setTimeout(() => $('.menu')?.scrollIntoView({ block: 'nearest' }));
+  },
   addCategory({ id }) { view().adding = view().adding === id ? null : id; setTimeout(() => $('#new-category')?.focus()); },
   createCategory() {
     const { draft, adding } = view(), name = $('#new-category').value.trim(), chosen = categoryById(draft.categoryId);
@@ -207,7 +212,7 @@ const actions = {
     if (!name) { toast('Scrivi il nome'); return false; }
     const existing = list.find(c => sameName(c.name, name));
     if (existing) { toast(existing.archived_at ? 'Esiste già, ma è archiviata. Riattivala nelle Impostazioni.' : 'Esiste già'); return false; }
-    setCategory(insertCategory({ name, parent_id: main?.id, is_income: draft.type === 'Entrata', color: main?.color }).id, null);
+    setCategory(insertCategory({ name, parent_id: main?.id, is_income: draft.type === 'Entrata', color: main?.color }).id);
   },
 
   // Recurring transactions
@@ -262,8 +267,21 @@ const actions = {
   },
 };
 
+// Tapping elsewhere closes the open list. The rest of the form is not redrawn, so the tapped field keeps the focus.
+function closeList() {
+  if (!view().draft?.open) return;
+  view().draft.open = view().adding = null;
+  $('.menu')?.remove();
+  $('.chosen[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeList();
+  if (event.key === 'Enter' && event.target.id === 'new-category') { event.preventDefault(); $('[data-action=createCategory]').click(); }
+});
+
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
+  if (!event.target.closest('.menu, .chosen')) closeList();
   if (!button || button.disabled) return;
   const { action, ...data } = button.dataset;
   if (actions[action](data) === false) return;
@@ -362,7 +380,7 @@ function editDraft(input, finished) {
   // a title already used brings back its category
   if (name === 'title' && !draft.id && !draft.categoryId && draft.type !== 'Trasferimento') {
     const before = state.transactions.find(t => t.kind === draft.type && t.title && sameName(t.title, draft.title) && !categoryById(t.category_id)?.archived_at);
-    if (before) { draft.categoryId = before.category_id; draft.picking = null; render(); }
+    if (before) { draft.categoryId = before.category_id; render(); }
   }
 }
 
