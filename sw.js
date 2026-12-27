@@ -1,0 +1,34 @@
+// Keeps a copy of the app files, so the app also opens without signal.
+// The network comes first: with a connection you always get the latest version.
+const CACHE = 'moneytrail-files';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
+  'fonts/figtree-latin.woff2', 'icons/icon-180.png', 'icons/icon-192.png',
+  'js/vendor/supabase.js', 'js/app.js', 'js/cashew.js', 'js/config.js', 'js/db.js', 'js/figures.js', 'js/state.js', 'js/storage.js', 'js/theme.js', 'js/ui.js',
+  'js/screens/analysis.js', 'js/screens/entry.js', 'js/screens/home.js', 'js/screens/login.js', 'js/screens/manage.js', 'js/screens/movements.js', 'js/screens/settings.js'];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+let slowUntil = 0; // after one slow answer, use the copies for a while
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return; // Supabase is not cached
+  event.respondWith(answer(event, request));
+});
+
+async function answer(event, request) {
+  const cache = await caches.open(CACHE), copy = await cache.match(request, { ignoreSearch: true });
+  const fresh = fetch(request.url, { cache: 'no-cache' }).then(response => {
+    if (response.ok) event.waitUntil(cache.put(request.url, response.clone()));
+    return response;
+  });
+  if (!copy) return fresh;
+  if (Date.now() < slowUntil) { fresh.catch(() => {}); return copy; }
+  const timeout = new Promise(resolve => setTimeout(resolve, 3000));
+  const first = await Promise.race([fresh.catch(() => null), timeout]);
+  if (first?.ok) return first;
+  slowUntil = Date.now() + 20000;
+  return copy;
+}

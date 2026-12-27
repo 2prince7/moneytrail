@@ -1,0 +1,246 @@
+-- =====================================================================
+--  Moneytrail — personal finance web app — Supabase schema
+--  Source of truth for the structure: moneytrail_schema.dbml
+--
+--  Already installed on the Supabase project "moneytrail": do not run it
+--  again. Later changes go in database/migrations/.
+--
+--  CONTENTS
+--  1. Enums      3. Row Level Security    5. Functions for the app
+--  2. Tables     4. Grants
+-- =====================================================================
+
+
+-- =====================================================================
+--  1. ENUMS — fixed lists, values in Italian
+-- =====================================================================
+
+create type public.account_group as enum ('Liquido', 'Emergenza', 'Investito');
+create type public.transaction_kind as enum ('Spesa', 'Entrata', 'Rettifica');
+create type public.recurrence_unit as enum ('Giorno', 'Settimana', 'Mese', 'Anno');
+
+
+-- =====================================================================
+--  2. TABLES
+--  References always carry user_id too, so a row can never point to
+--  something that belongs to another user.
+-- =====================================================================
+
+create table public.account (
+  id             uuid primary key default gen_random_uuid(),
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name           text not null check (btrim(name) <> ''),
+  account_group  public.account_group not null default 'Liquido',
+  color          text not null default '#0f5a43' check (color ~ '^#[0-9a-f]{6}$'),
+  sort_order     smallint not null default 1,
+  archived_at    timestamptz,                               -- NULL = active; set = hidden when adding
+  created_at     timestamptz not null default now(),
+  unique (user_id, name),
+  unique (user_id, id)
+);
+
+-- Categories and subcategories. One level only: checked by the trigger below.
+create table public.category (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  parent_id    uuid,                                        -- NULL = main category
+  name         text not null check (btrim(name) <> ''),
+  is_income    boolean not null default false,              -- offered for income instead of expenses
+  color        text not null default '#0f5a43' check (color ~ '^#[0-9a-f]{6}$'),
+  icon         text,                                        -- an emoji
+  sort_order   smallint not null default 1,
+  archived_at  timestamptz,
+  created_at   timestamptz not null default now(),
+  unique (user_id, id),
+  unique nulls not distinct (user_id, parent_id, name),
+  foreign key (user_id, parent_id) references public.category (user_id, id) on delete restrict,
+  constraint category_not_its_own_parent check (parent_id <> id)
+);
+create index on public.category (user_id, parent_id);
+
+create table public.recurring_transaction (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  account_id   uuid not null,
+  category_id  uuid not null,
+  title        text,
+  amount       numeric(12,2) not null check (amount <> 0),  -- negative = expense
+  every        smallint not null default 1 check (every between 1 and 99),
+  unit         public.recurrence_unit not null default 'Mese',
+  start_date   date not null,                               -- dates are always counted from here, so the 31st stays the 31st
+  next_date    date not null,                               -- next occurrence to confirm
+  archived_at  timestamptz,                                 -- set = ended
+  created_at   timestamptz not null default now(),
+  unique (user_id, id),
+  foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
+  foreign key (user_id, category_id) references public.category (user_id, id) on delete restrict,
+  constraint recurring_next_after_start check (next_date >= start_date)
+);
+create index on public.recurring_transaction (user_id, account_id);
+create index on public.recurring_transaction (user_id, category_id);
+
+create table public.transaction (
+  id                        uuid primary key default gen_random_uuid(),
+  user_id                   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  account_id                uuid not null,
+  category_id               uuid,                           -- category or subcategory; NULL only for Rettifica
+  recurring_transaction_id  uuid,
+  kind                      public.transaction_kind not null,
+  title                     text,
+  amount                    numeric(12,2) not null,         -- signed: negative = money out
+  note                      text,
+  occurred_at               timestamptz not null default now(),
+  cashew_id                 text,                           -- original id, not always a uuid: repeating the import adds no duplicates
+  created_at                timestamptz not null default now(),
+  unique (user_id, cashew_id),
+  foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
+  foreign key (user_id, category_id) references public.category (user_id, id) on delete restrict,
+  foreign key (user_id, recurring_transaction_id) references public.recurring_transaction (user_id, id) on delete restrict,
+  constraint transaction_sign check (
+    (kind = 'Spesa' and amount < 0) or (kind = 'Entrata' and amount > 0) or (kind = 'Rettifica' and amount <> 0)),
+  constraint transaction_category check ((category_id is null) = (kind = 'Rettifica'))
+);
+create index on public.transaction (user_id, occurred_at desc);
+create index on public.transaction (user_id, account_id);
+create index on public.transaction (user_id, category_id);
+create index on public.transaction (user_id, recurring_transaction_id);
+
+-- One row per transfer: it moves money between accounts, it is never an expense.
+create table public.transfer (
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  from_account_id  uuid not null,
+  to_account_id    uuid not null,
+  title            text,
+  amount           numeric(12,2) not null check (amount > 0),
+  note             text,
+  occurred_at      timestamptz not null default now(),
+  cashew_id        text,                                    -- id of the outgoing half in Cashew
+  created_at       timestamptz not null default now(),
+  unique (user_id, cashew_id),
+  foreign key (user_id, from_account_id) references public.account (user_id, id) on delete restrict,
+  foreign key (user_id, to_account_id)   references public.account (user_id, id) on delete restrict,
+  constraint transfer_two_accounts check (from_account_id <> to_account_id)
+);
+create index on public.transfer (user_id, occurred_at desc);
+create index on public.transfer (user_id, from_account_id);
+create index on public.transfer (user_id, to_account_id);
+
+-- A subcategory cannot have subcategories.
+create function public.category_check_level()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.parent_id is not null and (
+    exists (select 1 from public.category where id = new.parent_id and parent_id is not null)
+    or exists (select 1 from public.category where parent_id = new.id)
+  ) then
+    raise exception 'A subcategory cannot have subcategories';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger category_check_level
+before insert or update of parent_id on public.category
+for each row execute function public.category_check_level();
+
+
+-- =====================================================================
+--  3. ROW LEVEL SECURITY — each user sees and changes only their rows
+--  4. GRANTS — which roles can reach the tables through the Data API
+-- =====================================================================
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['account', 'category', 'recurring_transaction', 'transaction', 'transfer'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format(
+      'create policy owner_only on public.%I for all to authenticated '
+      'using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
+    execute format('revoke all on table public.%I from anon', t);
+    execute format('grant select, insert, update, delete on table public.%I to authenticated', t);
+  end loop;
+end $$;
+
+revoke execute on function public.category_check_level() from public, anon, authenticated;
+
+
+-- =====================================================================
+--  5. FUNCTIONS FOR THE APP
+--  They run with the caller's rights, so RLS still applies.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+--  advance_recurring(id, expected date, add)
+--  Confirms (p_add = true) or skips (false) the next occurrence, then
+--  moves next_date forward. p_date is the date shown on screen: if it was
+--  already handled, e.g. by a second tap, nothing happens.
+--  App: supabase.rpc('advance_recurring', { p_id, p_date, p_add })
+-- ---------------------------------------------------------------------
+create function public.advance_recurring(p_id uuid, p_date date, p_add boolean)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  r public.recurring_transaction;
+  step interval;
+  n integer := 1;
+begin
+  select * into r from public.recurring_transaction
+  where id = p_id and next_date = p_date and archived_at is null
+  for update;
+  if not found then return; end if;
+
+  if p_add then
+    insert into public.transaction (account_id, category_id, recurring_transaction_id, kind, title, amount, occurred_at)
+    values (r.account_id, r.category_id, r.id,
+            case when r.amount < 0 then 'Spesa' else 'Entrata' end::public.transaction_kind,
+            r.title, r.amount, (r.next_date + time '12:00') at time zone 'Europe/Rome');
+  end if;
+
+  step := case r.unit
+    when 'Giorno' then interval '1 day' when 'Settimana' then interval '1 week'
+    when 'Mese' then interval '1 month' else interval '1 year' end * r.every;
+  while (r.start_date + step * n)::date <= r.next_date loop n := n + 1; end loop;
+  update public.recurring_transaction set next_date = (r.start_date + step * n)::date where id = r.id;
+end;
+$$;
+
+-- ---------------------------------------------------------------------
+--  create_starting_data()
+--  First login of a new user: one account and the basic categories.
+--  Does nothing if the user already has categories.
+-- ---------------------------------------------------------------------
+create function public.create_starting_data()
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.category) or exists (select 1 from public.account) then return; end if;
+  insert into public.account (name) values ('Contanti');
+  insert into public.category (name, icon, color, is_income, sort_order) values
+    ('Spesa',      '🛒', '#2e7d32', false, 1),
+    ('Ristoranti', '🍽️', '#ef6c00', false, 2),
+    ('Casa',       '🏠', '#5d4037', false, 3),
+    ('Trasporti',  '🚗', '#1565c0', false, 4),
+    ('Shopping',   '🛍️', '#ad1457', false, 5),
+    ('Svago',      '🎬', '#6a1b9a', false, 6),
+    ('Salute',     '💊', '#c62828', false, 7),
+    ('Viaggi',     '✈️', '#00838f', false, 8),
+    ('Altro',      '📦', '#546e7a', false, 9),
+    ('Stipendio',  '💼', '#0f5a43', true, 10),
+    ('Altre entrate', '💰', '#558b2f', true, 11);
+end;
+$$;
+
+revoke execute on function public.advance_recurring(uuid, date, boolean) from public, anon;
+revoke execute on function public.create_starting_data() from public, anon;
+grant execute on function public.advance_recurring(uuid, date, boolean) to authenticated;
+grant execute on function public.create_starting_data() to authenticated;

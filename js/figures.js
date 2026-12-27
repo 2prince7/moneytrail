@@ -1,0 +1,97 @@
+// Every calculation on the money: balances, net worth, totals by period and category.
+import { state, categoryById } from './state.js';
+import { dayKey, dateOf } from './ui.js';
+
+const cents = value => Math.round(value * 100);
+
+// Planned movements (with a future date) do not count until their day comes.
+const happened = row => Date.parse(row.occurred_at) <= Date.now();
+
+export function balances(until = Infinity) {
+  const totals = new Map(state.accounts.map(a => [a.id, 0]));
+  const add = (id, value) => totals.set(id, (totals.get(id) ?? 0) + value);
+  const counts = row => happened(row) && Date.parse(row.occurred_at) < until;
+  for (const t of state.transactions) if (counts(t)) add(t.account_id, cents(t.amount));
+  for (const t of state.transfers) if (counts(t)) { add(t.from_account_id, -cents(t.amount)); add(t.to_account_id, cents(t.amount)); }
+  for (const [id, value] of totals) totals.set(id, value / 100);
+  return totals;
+}
+export const sum = values => [...values].reduce((total, value) => total + cents(value), 0) / 100;
+
+// Transactions and transfers together, the latest first.
+export function movements() {
+  return [...state.transactions.map(t => ({ ...t, type: t.kind })), ...state.transfers.map(t => ({ ...t, type: 'Trasferimento' }))]
+    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at));
+}
+
+// ---------- Periods ---------- "2026-12" for a month, "2026" for a year, "" for everything
+export const inPeriod = (row, period) => dayKey(row.occurred_at).startsWith(period);
+export function shiftMonth(month, step) {
+  const d = dateOf(month + '-01');
+  d.setMonth(d.getMonth() + step);
+  return dayKey(d).slice(0, 7);
+}
+
+const relevant = account => state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (!account || t.account_id === account));
+
+export function flows(period, account) {
+  const rows = relevant(account).filter(t => inPeriod(t, period));
+  const income = sum(rows.filter(t => t.kind === 'Entrata').map(t => t.amount));
+  const spent = -sum(rows.filter(t => t.kind === 'Spesa').map(t => t.amount));
+  return { income, spent, saved: sum([income, -spent]) };
+}
+
+// Totals of the main categories, the largest first, each with its subcategories.
+export function byCategory(period, kind, account) {
+  const totals = new Map();
+  for (const t of relevant(account)) {
+    if (t.kind !== kind || !inPeriod(t, period)) continue;
+    const category = categoryById(t.category_id), mainId = category?.parent_id ?? t.category_id;
+    if (!totals.has(mainId)) totals.set(mainId, { id: mainId, total: 0, subs: new Map() });
+    const main = totals.get(mainId), value = Math.abs(cents(t.amount));
+    main.total += value;
+    main.subs.set(t.category_id, (main.subs.get(t.category_id) ?? 0) + value);
+  }
+  const largest = (a, b) => b.total - a.total;
+  return [...totals.values()].sort(largest).map(m => ({ id: m.id, total: m.total / 100, subs: [...m.subs].map(([id, total]) => ({ id, total: total / 100 })).sort(largest) }));
+}
+
+// The last 12 months up to the given one.
+export function monthlyFlows(last, account) {
+  return Array.from({ length: 12 }, (_, i) => shiftMonth(last, i - 11)).map(month => ({ month, ...flows(month, account) }));
+}
+
+// Net worth at the end of every month, from the first movement to today.
+export function netWorthHistory() {
+  const rows = [...state.transactions, ...state.transfers].filter(happened);
+  if (!rows.length) return [];
+  const now = dayKey(Date.now()).slice(0, 7), changes = new Map();
+  let first = now;
+  for (const row of rows) { const month = dayKey(row.occurred_at).slice(0, 7); if (month < first) first = month; }
+  // transfers do not change the total
+  for (const t of state.transactions.filter(happened)) { const month = dayKey(t.occurred_at).slice(0, 7); changes.set(month, (changes.get(month) ?? 0) + cents(t.amount)); }
+  const points = [];
+  let total = 0;
+  for (let month = first; month <= now; month = shiftMonth(month, 1)) {
+    total += changes.get(month) ?? 0;
+    points.push({ month, value: total / 100 });
+  }
+  return points;
+}
+
+// Same rule as the database: dates are always counted from the first one.
+export function nextOccurrence(r) {
+  const [y, m, d] = r.start_date.split('-').map(Number), pad = n => String(n).padStart(2, '0');
+  for (let n = 1; ; n++) {
+    const step = n * r.every;
+    let date;
+    if (r.unit === 'Giorno') date = new Date(y, m - 1, d + step);
+    else if (r.unit === 'Settimana') date = new Date(y, m - 1, d + step * 7);
+    else {
+      const months = r.unit === 'Mese' ? step : step * 12, last = new Date(y, m + months, 0).getDate();
+      date = new Date(y, m - 1 + months, Math.min(d, last));
+    }
+    const key = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    if (key > r.next_date) return key;
+  }
+}

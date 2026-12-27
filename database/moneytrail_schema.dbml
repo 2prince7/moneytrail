@@ -1,0 +1,141 @@
+// =====================================================================
+//  Moneytrail — personal finance web app
+//  Structure installed on Supabase (project "moneytrail").
+//  Same content as moneytrail_schema.sql, without checks and functions.
+//
+//  Every table has user_id → auth.users.id (Supabase user) and the RLS
+//  rule "owner_only", as in Forkout. auth.users is not drawn.
+//  Table and column names are in English; stored values are in Italian.
+//
+//  Decisions
+//  - Amounts are signed: negative = money out, positive = money in.
+//    An account balance is the sum of its transactions and transfers.
+//  - A transfer is one row, never an expense plus an income, so it
+//    cannot distort spending analysis.
+//  - Subcategories are categories with a parent (one level only).
+//  - Accounts and categories are archived, never deleted once used.
+//  - EUR only for now.
+//  - Accounts, categories and subcategories are managed in the app:
+//    add, rename, reorder, change color/icon, archive.
+//  - Multi-user ready: every reference also carries user_id, so a row
+//    can never point to another user's account or category. A new user
+//    starts with a basic set of categories, created at first login.
+// =====================================================================
+
+Project moneytrail {
+  database_type: 'PostgreSQL'
+}
+
+Enum account_group {
+  Liquido
+  Emergenza
+  Investito
+}
+
+Enum transaction_kind {
+  Spesa
+  Entrata
+  Rettifica [note: 'balance correction: changes net worth, excluded from analysis']
+}
+
+Enum recurrence_unit {
+  Giorno
+  Settimana
+  Mese
+  Anno
+}
+
+Table account {
+  id uuid [pk]
+  user_id uuid [not null]
+  name text [not null]
+  account_group account_group [not null, default: 'Liquido', note: 'split shown in net worth']
+  color text
+  sort_order smallint [not null, default: 1]
+  archived_at timestamptz [note: 'NULL = active']
+  created_at timestamptz [not null]
+  indexes {
+    (user_id, name) [unique]
+    (user_id, id) [unique]
+  }
+}
+
+Table category {
+  id uuid [pk]
+  user_id uuid [not null]
+  parent_id uuid [note: 'NULL = main category; set = subcategory']
+  name text [not null]
+  color text
+  icon text [note: 'an emoji']
+  is_income boolean [not null, default: false]
+  sort_order smallint [not null, default: 1]
+  archived_at timestamptz
+  created_at timestamptz [not null]
+  indexes {
+    (user_id, parent_id, name) [unique]
+    (user_id, id) [unique]
+  }
+}
+
+Table recurring_transaction {
+  id uuid [pk]
+  user_id uuid [not null]
+  account_id uuid [not null]
+  category_id uuid [not null]
+  title text
+  amount numeric(12,2) [not null, note: 'signed, not zero']
+  every smallint [not null, default: 1]
+  unit recurrence_unit [not null, default: 'Mese']
+  start_date date [not null, note: 'dates are always counted from here']
+  next_date date [not null, note: 'next occurrence to confirm']
+  archived_at timestamptz [note: 'set = ended']
+  created_at timestamptz [not null]
+  indexes { (user_id, id) [unique] }
+}
+
+Table transaction {
+  id uuid [pk]
+  user_id uuid [not null]
+  account_id uuid [not null]
+  category_id uuid [note: 'category or subcategory; NULL only for Rettifica']
+  recurring_transaction_id uuid
+  kind transaction_kind [not null]
+  title text
+  amount numeric(12,2) [not null, note: 'signed, not zero']
+  note text
+  occurred_at timestamptz [not null]
+  cashew_id text [note: 'original id, avoids duplicates if the import is repeated']
+  created_at timestamptz [not null]
+  indexes {
+    (user_id, occurred_at)
+    (account_id, occurred_at)
+    (category_id, occurred_at)
+    (user_id, cashew_id) [unique]
+  }
+}
+
+Table transfer {
+  id uuid [pk]
+  user_id uuid [not null]
+  from_account_id uuid [not null]
+  to_account_id uuid [not null, note: 'different from from_account_id']
+  amount numeric(12,2) [not null, note: 'always positive']
+  title text
+  occurred_at timestamptz [not null]
+  cashew_id text [note: 'id of the outgoing half in Cashew']
+  note text
+  created_at timestamptz [not null]
+  indexes {
+    (user_id, occurred_at)
+    (user_id, cashew_id) [unique]
+  }
+}
+
+Ref: category.(user_id, parent_id) > category.(user_id, id) [delete: restrict]
+Ref: recurring_transaction.(user_id, account_id) > account.(user_id, id) [delete: restrict]
+Ref: recurring_transaction.(user_id, category_id) > category.(user_id, id) [delete: restrict]
+Ref: transaction.(user_id, account_id) > account.(user_id, id) [delete: restrict]
+Ref: transaction.(user_id, category_id) > category.(user_id, id) [delete: restrict]
+Ref: transaction.(user_id, recurring_transaction_id) > recurring_transaction.(user_id, id) [delete: restrict] // archived, never deleted once used
+Ref: transfer.(user_id, from_account_id) > account.(user_id, id) [delete: restrict]
+Ref: transfer.(user_id, to_account_id) > account.(user_id, id) [delete: restrict]

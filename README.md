@@ -1,0 +1,46 @@
+# Moneytrail
+
+Personal web app to record income, spending and transfers and to analyze them, used on the iPhone from the Home Screen.
+
+Plain HTML, CSS and JavaScript, with no framework and no build step: the files in this repository are the ones that go online.
+
+Files, code, comments and database structure are in English. The interface and the stored data are in Italian.
+
+## Structure
+
+| Path | Content |
+|---|---|
+| `index.html` | The single page of the app |
+| `css/style.css` | All the styles |
+| `js/app.js` | Startup, button actions, fields and forms |
+| `js/state.js` | Data in memory and current screen |
+| `js/figures.js` | Every calculation: balances, net worth, totals |
+| `js/cashew.js` | Reads the CSV of Cashew and prepares the import |
+| `js/db.js` | Reads from and saves to Supabase |
+| `js/storage.js` | Data kept on the phone |
+| `js/theme.js` | Light and dark colors |
+| `js/ui.js` | Shared helpers: amounts, dates, messages |
+| `js/screens/` | The screens. `manage.js` holds accounts, categories, recurring transactions and import |
+| `js/vendor/supabase.js` | supabase-js |
+| `sw.js` | Keeps a copy of the app files, to open it without signal. New files must be added to its list |
+| `database/` | Database schema: SQL script and diagram |
+
+## Running it locally
+
+JavaScript modules do not load when the file is opened with a double click, so a small local server is needed:
+
+```
+python3 -m http.server 8000
+```
+
+and open `http://localhost:8000`. It works on the real data: every change is saved to Supabase.
+
+## Database
+
+`database/moneytrail_schema.sql` describes the schema as it is now, already installed, and must not be run again. Later changes go in `database/migrations/`.
+
+- Amounts are signed: negative is money out. The balance of an account is the sum of its transactions and transfers.
+- A transfer is one row and never counts as spending.
+- Every row belongs to a user, and each user sees only their own.
+
+The code only contains the Supabase publishable key. Data is protected by the login and by the RLS rules. The `secret` key and the database password must never be added here, nor any exported CSV.

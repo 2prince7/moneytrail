@@ -1,0 +1,64 @@
+// The list of everything recorded, with search and filters.
+import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
+import { movements, sum } from '../figures.js';
+import { esc, money, signed, dayKey, dayName, options, formatDate } from '../ui.js';
+
+export function categoryIcon(category) {
+  const main = category?.parent_id ? categoryById(category.parent_id) : category;
+  return `<span class="icon emoji" style="--group:${esc(category?.color ?? '#5f6b66')}" aria-hidden="true">${esc(category?.icon || main?.icon || [...(category?.name ?? '?')][0].toUpperCase())}</span>`;
+}
+const symbol = (text, color) => `<span class="icon emoji" style="--group:${color}" aria-hidden="true">${text}</span>`;
+
+export function movementRow(m) {
+  const category = categoryById(m.category_id), future = Date.parse(m.occurred_at) > Date.now() ? ' · in programma' : '';
+  let icon, name, details, value;
+  if (m.type === 'Trasferimento') {
+    icon = symbol('⇄', '#5f6b66');
+    name = m.title || 'Trasferimento';
+    details = `${accountById(m.from_account_id)?.name} → ${accountById(m.to_account_id)?.name}`;
+    value = money(m.amount);
+  } else {
+    const main = category?.parent_id ? categoryById(category.parent_id) : null;
+    icon = m.kind === 'Rettifica' ? symbol('±', '#5f6b66') : categoryIcon(category);
+    name = m.title || category?.name || 'Rettifica saldo';
+    details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
+    value = m.amount > 0 ? signed(m.amount) : money(m.amount);
+  }
+  return `<li><button data-action="edit" data-id="${m.id}">${icon}<span><b>${esc(name)}</b><span class="dim small">${esc(details + future)}</span></span>
+    <span class="num ${m.type === 'Entrata' ? 'plus' : m.type === 'Trasferimento' ? 'dim' : ''}">${value}</span></button></li>`;
+}
+
+export function found() {
+  const { search, filterAccount, filterCategory, filterMonth } = state.view, text = search.trim().toLowerCase();
+  return movements().filter(m => {
+    const category = categoryById(m.category_id);
+    if (filterMonth && !dayKey(m.occurred_at).startsWith(filterMonth)) return false;
+    if (filterAccount && ![m.account_id, m.from_account_id, m.to_account_id].includes(filterAccount)) return false;
+    if (filterCategory === 'transfers') { if (m.type !== 'Trasferimento') return false; }
+    else if (filterCategory && m.category_id !== filterCategory && category?.parent_id !== filterCategory) return false;
+    return !text || [m.title, m.note, category?.name].some(value => value?.toLowerCase().includes(text));
+  });
+}
+
+export function movementList() {
+  const list = found(), shown = list.slice(0, state.view.shown), days = new Map();
+  if (!list.length) return `<p class="dim" style="margin-top:20px">${state.transactions.length || state.transfers.length ? 'Nessun movimento trovato.' : 'Non hai ancora movimenti. Tocca + per aggiungere il primo.'}</p>`;
+  for (const m of shown) { const key = dayKey(m.occurred_at); days.set(key, [...days.get(key) ?? [], m]); }
+  const total = rows => sum(rows.filter(m => m.type === 'Spesa' || m.type === 'Entrata').map(m => m.amount));
+  return `${[...days].map(([key, rows]) => `<p class="day"><span>${dayName(key)}</span><span class="num">${total(rows) ? money(total(rows)) : ''}</span></p><ul class="rows">${rows.map(movementRow).join('')}</ul>`).join('')}
+    ${shown.length < list.length ? '<p class="apart"><button class="ghost" data-action="showMore">Mostra altri</button></p>' : ''}`;
+}
+
+export function movementsScreen() {
+  const { view } = state;
+  const months = [...new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)))].map(m => [m, formatDate(m + '-01', { month: 'long', year: 'numeric' })]);
+  const categories = mainCategories().flatMap(c => [[c.id, c.name], ...subcategories(c.id).map(s => [s.id, `– ${s.name}`])]);
+  return `<div class="pad"><h1>Movimenti</h1>
+    <label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
+    <div class="grid2">
+      <label class="field">Mese<select data-field="filter" data-column="filterMonth">${options([['', 'Tutti'], ...months], view.filterMonth)}</select></label>
+      <label class="field">Conto<select data-field="filter" data-column="filterAccount">${options([['', 'Tutti'], ...state.accounts.map(a => [a.id, a.name])], view.filterAccount)}</select></label>
+    </div>
+    <label class="field">Categoria<select data-field="filter" data-column="filterCategory">${options([['', 'Tutte'], ['transfers', 'Solo trasferimenti'], ...categories], view.filterCategory)}</select></label>
+    <div id="movement-list" style="margin-top:8px">${movementList()}</div></div>`;
+}
