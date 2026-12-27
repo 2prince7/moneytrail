@@ -32,7 +32,7 @@ const checkbox = (table, name, label, on) => `<label class="check"><input type="
 const typeOptions = selected => options(state.accountTypes.map(t => [t.id, t.name]), selected);
 
 // Behind the (i) next to "Versamenti indiretti"
-const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionano i versamenti indiretti">i</summary><div class="small">
+const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionano i versamenti indiretti"><i class="mark">i</i></summary><div class="small">
   <p>Attivalo quando i soldi arrivano senza passare da un altro tuo conto. È il caso del fondo pensione, che riceve i contributi dalla busta paga.</p>
   <p>Quando aggiorni il valore scrivi due numeri, che copi dal fondo:</p>
   <ul><li><b>Valore di oggi:</b> quanto vale adesso.</li><li><b>Totale contributi:</b> tutto ciò che è stato versato dall'inizio, cioè la tua quota, quella dell'azienda e il TFR.</li></ul>
@@ -44,8 +44,8 @@ const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionan
 
 function typeItem(t) {
   const used = state.accounts.filter(a => a.account_type_id === t.id);
-  return `<li class="fold">${fold(t, `<i class="swatch" style="background:${esc(t.color)}"></i><span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
-    ${state.view.openId === t.id ? `<div><div class="grid2">${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}${colorChoice(t.color, column('account_type', 'color'))}</div>
+  return `<li class="fold">${fold(t, `<span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
+    ${state.view.openId === t.id ? `<div>${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}
       ${checkbox('account_type', 'in_net_worth', 'Conta nel patrimonio', t.in_net_worth)}
       <p class="dim small" style="margin-top:4px">Se lo spegni, questi conti si vedono solo in Analisi, nella sezione Patrimonio.</p>
       <div class="actions" style="justify-content:space-between"><span class="actions" style="margin:0"><button class="ghost" data-action="moveRow" data-table="account_type" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="account_type" data-step="1" aria-label="Sposta giù">↓</button></span>

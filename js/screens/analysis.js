@@ -1,5 +1,5 @@
 // Analysis, from the general to the detail. Three sections:
-// categories (period → category → subcategory → movements), trend (years → months → weeks), net worth (type of account → accounts).
+// categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
 import { state, categoryById, inNetWorth } from '../state.js';
 import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
@@ -30,7 +30,7 @@ function periodControls() {
 }
 const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
-const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Pagato'], ['1', 'Spalmato']], state.view.spread ? '1' : '')}</div>
+const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
   ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono divise tra quei mesi.' : 'Nessuna spesa copre più mesi: attiva l\'opzione quando la aggiungi o la modifichi.'}</p>` : ''}`;
 const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
@@ -86,15 +86,14 @@ function slicePath(from, to) {
 }
 
 // ---------- Trend ----------
-const STEP = { month: 'Settimana', year: 'Mese', all: 'Anno' };
 const steps = () => flowSteps(currentPeriod(), state.view.account, state.view.spread);
-const stepName = s => s.from ? `${s.from}–${s.to} ${monthName(state.view.at, { month: 'short' })}` : s.period.length === 4 ? s.period : shortMonth(s.period);
-const stepLetter = s => s.from ? `${s.from}–${s.to}` : s.period.length === 4 ? s.period : monthName(s.period, { month: 'narrow' });
+const stepName = s => s.period.length === 4 ? s.period : shortMonth(s.period);
+const stepLetter = s => s.period.length === 4 ? s.period : state.view.period === 'month' ? shortMonth(s.period) : monthName(s.period, { month: 'narrow' });
 const stepReadout = s => `<b class="month">${stepName(s)}</b><span>Entrate ${money(s.income)}</span><span>Uscite ${money(s.spent)}</span>`;
 
 function trendSection() {
   const { period, account, spread } = state.view, { income, spent, saved } = flows(currentPeriod(), account, spread), list = steps();
-  const highest = Math.max(...list.map(s => Math.max(s.income, s.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / list.length, width = Math.min(18, slot * 0.34);
+  const highest = Math.max(...list.map(s => Math.max(s.income, s.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / list.length, width = Math.min(list.length < 3 ? 36 : 18, slot * 0.34);
   const cells = s => `<b class="month">${stepName(s)}</b><span class="num">${moneyShort(s.income)}</span><span class="num">${moneyShort(s.spent)}</span><span class="num ${tone(s.saved)}">${moneyShort(s.saved)}</span>`;
   return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
     <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
@@ -103,8 +102,8 @@ function trendSection() {
       <div class="chart" id="steps"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite nel periodo">${grid(axis)}
         <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
         ${list.map((s, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(s.income))}${bar('out', x + 1, width, axis.y(s.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${stepLetter(s)}</text>`; }).join('')}</svg></div></div>
-    <ul class="rows table"><li class="dim small"><span>${STEP[period]}</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
-      ${[...list].reverse().filter(s => s.income || s.spent).map(s => s.from ? `<li>${cells(s)}</li>` : `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
+    <ul class="rows table"><li class="dim small"><span>${period === 'all' ? 'Anno' : 'Mese'}</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
+      ${[...list].reverse().filter(s => s.income || s.spent).map(s => `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
     : '<p class="dim" style="padding:0 4px">Nessun movimento in questo periodo.</p>'}`;
 }
 
@@ -159,12 +158,14 @@ function returnsCard(period) {
   const accounts = shownAccounts(a => a.tracks_return && inNetWorth(a)), gain = sum(accounts.map(a => accountReturn(a.id, period).gain));
   return accounts.length ? sectionTitle('Rendimento', `<span class="num ${tone(gain)}">${signed(gain)}</span>`) + accountRows(accounts, period) : '';
 }
+const APART_INFO = `<p>Questi soldi sono tuoi, ma non contano nel patrimonio, perché di solito non puoi usarli subito.</p>
+  <p>Per questo li vedi solo qui: non sono nella Home, nella torta, nel grafico del patrimonio e nelle entrate e uscite.</p><p>Per cambiarlo: Impostazioni, Conti, Tipi di conto.</p>`;
 // One section for each type that does not count in the net worth, e.g. the pension fund
 function apartCards(period) {
   const values = balances(periodEnd(period));
   return state.accountTypes.filter(t => !t.in_net_worth).map(t => {
     const accounts = shownAccounts(a => a.account_type_id === t.id);
-    return accounts.length ? `${sectionTitle(esc(t.name), `<span class="num">${money(sum(accounts.map(a => values.get(a.id))))}</span>`)}${accountRows(accounts, period)}<p class="dim small" style="margin:8px 4px 0">Non conta nel patrimonio qui sopra.</p>` : '';
+    return accounts.length ? `<details class="info section"><summary aria-label="${esc(t.name)}: perché è separata"><h2>${esc(t.name)}</h2><i class="mark">i</i><span class="num">${money(sum(accounts.map(a => values.get(a.id))))}</span></summary><div class="small">${APART_INFO}</div></details>${accountRows(accounts, period)}` : '';
   }).join('');
 }
 

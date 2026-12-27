@@ -42,7 +42,7 @@ and open `http://localhost:8000`. It works on the real data: every change is sav
 - Amounts are signed: negative is money out. The balance of an account is the sum of its transactions and transfers.
 - A transfer is one row and never counts as spending. If a different amount arrives (`received_amount`), the difference changes the net worth only.
 - With `indirect_deposits` on (a pension fund), the user writes the value and the total of the contributions. New contributions become an adjustment with `is_contribution`, so the return is value − contributions. If the total is left out, the app shows only the growth (`contributions_updated_at` is older than the last value).
-- An expense with `covers_months` stays one movement, so balances do not change. In the analysis, the "Spalmato" view divides it over those months, starting from the month of the payment. Months still to come do not count yet.
+- An expense with `covers_months` stays one movement, so balances do not change. In the analysis, the "Ripartito" view divides it over those months, starting from the month of the payment. Months still to come do not count yet.
 - An account belongs to a type (`account_type`). Accounts of a type with `in_net_worth` off, such as a pension fund, stay out of the Home, the net worth and the general analysis.
 - On an account with `tracks_return` on, an adjustment is a gain or a loss: value = opening balance + transfers + income − expenses + return. The adjustment with `is_opening` is the opening balance.
 - Every row belongs to a user, and each user sees only their own.

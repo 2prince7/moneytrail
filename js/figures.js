@@ -77,19 +77,11 @@ export function byCategory(period, kind, account, spread) {
   return [...totals.values()].sort(largest).map(m => ({ id: m.id, total: m.total / 100, subs: [...m.subs].map(([id, total]) => ({ id, total: total / 100 })).sort(largest) }));
 }
 
-// A period divided in smaller ones: everything → years → months → weeks.
-// "period" is what a step opens. Weeks have the days "from" and "to" instead: 1–7, 8–14 and so on.
+// Everything divided in years, a year in months. A month stays whole.
 export function flowSteps(period, account, spread) {
   const rows = relevant(account, spread);
-  if (period.length === 7) {
-    const inMonth = rows.filter(t => inPeriod(t, period)), [year, month] = period.split('-').map(Number), days = new Date(year, month, 0).getDate();
-    return [1, 8, 15, 22, 29].filter(from => from <= days).map(from => {
-      const to = from === 29 ? days : from + 6, day = t => new Date(t.occurred_at).getDate();
-      return { from, to, ...totals(inMonth.filter(t => day(t) >= from && day(t) <= to)) };
-    });
-  }
   const now = new Date().getFullYear(), first = Math.min(now, ...rows.map(t => new Date(t.occurred_at).getFullYear()));
-  const periods = period ? Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, '0')}`) : Array.from({ length: now - first + 1 }, (_, i) => String(first + i));
+  const periods = period.length === 7 ? [period] : period ? Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, '0')}`) : Array.from({ length: now - first + 1 }, (_, i) => String(first + i));
   return periods.map(p => ({ period: p, ...totals(rows.filter(t => inPeriod(t, p))) }));
 }
 

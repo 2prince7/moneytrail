@@ -88,7 +88,7 @@ const monthLabel = month => { const text = formatDate(month + '-01', { month: 'l
 // The title with the button and, even when the filters are closed, what is being filtered.
 export function filterBar() {
   const { search, filterMonth, filterSpread, filterAccount, filterCategory, filtersOpen } = state.view;
-  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche spalmate)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
+  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche ripartite)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
   return `<div class="title-row"><h1>Movimenti</h1><button class="filter-button" data-action="toggleFilters" aria-expanded="${filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button></div>
     ${used.length ? `<p class="used small"><span>${esc(used.join(' · '))}</span><button class="link" data-action="clearFilters">Togli</button></p>` : ''}`;
 }

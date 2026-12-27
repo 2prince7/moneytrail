@@ -29,10 +29,10 @@ function accountField(name, label, selected) {
   return dropdown(name, label, shown(accountById(selected)), () => accounts.map(a => option('pickAccount', a.id, a.id === selected, shown(a), `data-name="${name}"`)).join(''));
 }
 
-// "Con Spalmato, in Analisi pesa 62,50 € al mese": updated while typing
+// "Con Ripartito, in Analisi pesa 62,50 € al mese": updated while typing
 export function shareText({ amount, months }) {
   const value = readAmount(amount), count = Number(months);
-  return value && count >= 2 ? `È un solo pagamento, ma in Analisi con Spalmato pesa ${money(value / count)} al mese.` : 'È un solo pagamento, ma in Analisi con Spalmato viene diviso tra i mesi.';
+  return value && count >= 2 ? `È un solo pagamento, ma in Analisi con Ripartito pesa ${money(value / count)} al mese.` : 'È un solo pagamento, ma in Analisi con Ripartito viene diviso tra i mesi.';
 }
 
 export function entryScreen() {

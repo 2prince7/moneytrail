@@ -248,7 +248,12 @@ const actions = {
   },
 
   // Analysis
-  openStep({ id }) { Object.assign(view(), id.length === 4 ? { period: 'year', at: `${id}-${view().at.slice(5)}` } : { period: 'month', at: id }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
+  // From the trend: a year opens its months, a month opens its categories
+  openStep({ id }) {
+    const now = today().slice(0, 7), at = id.length === 4 ? `${id}-${view().at.slice(5)}` : id;
+    Object.assign(view(), { at: at > now ? now : at, openCategory: null }, id.length === 4 ? { period: 'year' } : { period: 'month', section: 'categories' });
+    $('#screen').scrollTop = 0;
+  },
   chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: null }); $('#screen').scrollTop = 0; },
   // from the Home or from one month of the trend: always starts from a known period
   openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
@@ -440,6 +445,7 @@ const forms = {
     const name = $('#new-type-name').value.trim();
     if (!name) return toast('Scrivi il nome del tipo di conto');
     if (nameTaken('account_type', {}, name)) return toast('Questo tipo esiste già');
+    // used by the chart of the net worth
     const color = COLORS.map(([code]) => code).find(code => !state.accountTypes.some(t => t.color === code)) ?? COLORS[0][0];
     const row = { id: newId(), name, color, in_net_worth: true, sort_order: Math.max(0, ...state.accountTypes.map(t => t.sort_order)) + 1 };
     state.accountTypes.push(row);
