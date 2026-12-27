@@ -83,6 +83,24 @@ export function netWorthHistory() {
   return points;
 }
 
+// First moment after a period
+export function periodEnd(period) {
+  if (!period) return Infinity;
+  const [year, month] = period.split('-').map(Number);
+  return +(month ? new Date(year, month, 1) : new Date(year + 1, 0, 1));
+}
+// How the net worth changed in a period. For everything, it starts from the end of the first month.
+export function netWorthChange(period) {
+  const total = until => sum(balances(until).values());
+  const start = period ? total(+dateOf(period.length === 4 ? `${period}-01-01` : `${period}-01`)) : netWorthHistory()[0]?.value ?? 0;
+  const end = total(periodEnd(period)), change = sum([end, -start]);
+  return { start, end, change, ratio: Math.abs(start) >= 0.01 ? change / Math.abs(start) : null };
+}
+
+// What a recurring transaction is worth in an average month.
+const PER_MONTH = { Giorno: 365.25 / 12, Settimana: 365.25 / 84, Mese: 1, Anno: 1 / 12 };
+export const monthlyAmount = r => Math.round(r.amount * PER_MONTH[r.unit] / r.every * 100) / 100;
+
 // Same rule as the database: dates are always counted from the first one.
 export function nextOccurrence(r) {
   const [y, m, d] = r.start_date.split('-').map(Number), pad = n => String(n).padStart(2, '0');

@@ -1,7 +1,10 @@
 // App state: the loaded data and what is on screen.
 import { today } from './ui.js';
 
-export const GROUPS = ['Liquido', 'Emergenza', 'Investito'];
+// value in the database → name on screen
+export const ACCOUNT_TYPES = [['Liquido', 'Liquidità'], ['Emergenza', 'Riserva'], ['Investito', 'Investimenti']];
+export const accountTypeName = id => ACCOUNT_TYPES.find(([type]) => type === id)[1];
+export const KIND_NAMES = { Spesa: 'Uscita', Entrata: 'Entrata', Trasferimento: 'Trasferimento', Rettifica: 'Rettifica' };
 export const UNITS = [['Giorno', 'giorni'], ['Settimana', 'settimane'], ['Mese', 'mesi'], ['Anno', 'anni']];
 
 const emptyView = () => ({
@@ -12,7 +15,9 @@ const emptyView = () => ({
   openId: null,            // open account, category or recurring transaction
   search: '', filterAccount: '', filterCategory: '', filterMonth: '', // movements
   shown: 60,               // how many movements are drawn
-  period: 'month', at: today().slice(0, 7), // analysis: month | year | all
+  section: 'categories',   // analysis: categories | trend | worth
+  period: 'month', at: today().slice(0, 7), // month | year | all
+  trendEnd: today().slice(0, 7), // last of the 12 months of the trend
   flow: 'Spesa', account: '', openCategory: null,
 });
 

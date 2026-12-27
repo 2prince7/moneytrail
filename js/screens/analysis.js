@@ -1,44 +1,49 @@
-// Income, spending, categories and net worth over time.
-import { state, categoryById } from '../state.js';
-import { flows, byCategory, monthlyFlows, netWorthHistory, shiftMonth } from '../figures.js';
-import { $, esc, money, moneyShort, signed, options, segments, formatDate, today } from '../ui.js';
+// Analysis, from the general to the detail. Three sections:
+// categories (period → category → subcategory → movements), trend (12 months → one month), net worth (type of account → accounts).
+import { state, categoryById, ACCOUNT_TYPES } from '../state.js';
+import { flows, byCategory, monthlyFlows, netWorthHistory, netWorthChange, balances, periodEnd, sum, shiftMonth } from '../figures.js';
+import { $, esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
+const shortMonth = month => monthName(month, { month: 'short', year: 'numeric' });
 const percent = (part, total) => `${Math.round(part / total * 100)}%`;
+const thisMonth = () => today().slice(0, 7);
 
-export const currentPeriod = () => ({ month: state.view.at, year: state.view.at.slice(0, 4), all: '' })[state.view.period];
+const currentPeriod = () => ({ month: state.view.at, year: state.view.at.slice(0, 4), all: '' })[state.view.period];
 export function movePeriod(step) {
   const { view } = state;
-  view.at = shiftMonth(view.at, view.period === 'year' ? step * 12 : step);
+  if (view.section === 'trend') view.trendEnd = shiftMonth(view.trendEnd, step * 12);
+  else view.at = shiftMonth(view.at, view.period === 'year' ? step * 12 : step);
 }
 
-export function analysisScreen() {
-  const { view } = state, period = currentPeriod(), { income, spent, saved } = flows(period, view.account);
-  const now = today().slice(0, 7), latest = view.period === 'month' ? view.at >= now : view.at.slice(0, 4) >= now.slice(0, 4);
-  const title = view.period === 'month' ? monthName(view.at) : period;
-  return `<div class="pad"><h1>Analisi</h1>
-    <div class="controls">${segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], view.period)}
-    ${view.period === 'all' ? '' : `<div class="period"><button data-action="movePeriod" data-step="-1" aria-label="Periodo precedente">‹</button><h2>${title}</h2><button data-action="movePeriod" data-step="1" aria-label="Periodo successivo" ${latest ? 'disabled' : ''}>›</button></div>`}
-    <div class="flows"><p>Entrate<span class="num">${moneyShort(income)}</span></p><p>Spese<span class="num">${moneyShort(spent)}</span></p><p>Risparmio<span class="num">${moneyShort(saved)}</span></p></div>
-    <label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], view.account)}</select></label></div>
-    <div class="columns"><div>${segments('chooseFlow', [['Spesa', 'Spese'], ['Entrata', 'Entrate']], view.flow)}
-    ${categoryBars(period)}</div>
-    <div>${monthsCard()}
-    ${netWorthCard()}</div></div></div>`;
-}
+const SECTIONS = { categories: categoriesSection, trend: trendSection, worth: worthSection };
+export const analysisScreen = () => `<div class="pad"><h1>Analisi</h1>
+  ${segments('chooseSection', [['categories', 'Categorie'], ['trend', 'Andamento'], ['worth', 'Patrimonio']], state.view.section).replace('segments', 'segments sections')}
+  ${SECTIONS[state.view.section]()}</div>`;
 
-function categoryBars(period) {
-  const { flow, account, openCategory } = state.view, list = byCategory(period, flow, account);
-  if (!list.length) return `<p class="dim" style="padding:0 4px">Nessuna ${flow === 'Spesa' ? 'spesa' : 'entrata'} in questo periodo.</p>`;
-  const total = list.reduce((n, c) => n + c.total, 0), largest = list[0].total;
-  const track = value => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%"></i></span>`;
-  return `<ul class="rows bars">${list.map(c => {
-    const category = categoryById(c.id), open = openCategory === c.id;
-    return `<li style="display:block;padding:0"><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}" style="display:flex;gap:13px;align-items:center">${categoryIcon(category)}<span style="flex:1">
-        <span class="line"><span>${esc(category?.name)}</span><span class="dim small">${percent(c.total, total)}</span><span class="num">${money(c.total)}</span></span>${track(c.total)}</span></button>
-      ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}"><span class="line"><span>${s.id === c.id ? (c.subs.length > 1 ? 'Senza sottocategoria' : 'Vedi i movimenti') : esc(categoryById(s.id)?.name)}</span><span class="dim small">${percent(s.total, c.total)}</span><span class="num" style="font-size:15px">${money(s.total)}</span></span>${track(s.total)}</button>`).join('')}</div>` : ''}</li>`;
-  }).join('')}</ul>`;
+// ---------- Controls ----------
+const stepper = (title, last) => `<div class="period"><button data-action="movePeriod" data-step="-1" aria-label="Periodo precedente">‹</button><h2>${title}</h2><button data-action="movePeriod" data-step="1" aria-label="Periodo successivo" ${last ? 'disabled' : ''}>›</button></div>`;
+function periodControls() {
+  const { period, at } = state.view, now = thisMonth(), last = period === 'month' ? at >= now : at.slice(0, 4) >= now.slice(0, 4);
+  return segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], period) + (period === 'all' ? '' : stepper(period === 'month' ? monthName(at) : at.slice(0, 4), last));
+}
+const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
+const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
+const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
+
+// ---------- Categories ----------
+function categoriesSection() {
+  const { flow, account, openCategory } = state.view, period = currentPeriod(), { income, spent } = flows(period, account), list = byCategory(period, flow, account);
+  const choice = (id, label, value, color) => `<button data-action="chooseFlow" data-id="${id}" aria-pressed="${flow === id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
+  const total = flow === 'Spesa' ? spent : income, color = flow === 'Spesa' ? 'var(--out)' : 'var(--in)';
+  return `<div class="controls">${periodControls()}${accountFilter()}</div>
+    <div class="flows two">${choice('Spesa', 'Uscite', spent, 'minus')}${choice('Entrata', 'Entrate', income, 'plus')}</div>
+    ${list.length ? `<ul class="rows bars">${list.map(c => {
+      const category = categoryById(c.id), open = openCategory === c.id;
+      return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${track(c.total, list[0].total, color)}</span></button>
+        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id ? (c.subs.length > 1 ? 'Senza sottocategoria' : 'Vedi i movimenti') : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${track(s.total, list[0].total, color)}</button>`).join('')}</div>` : ''}</li>`;
+    }).join('')}</ul>` : `<p class="dim" style="padding:0 4px">Nessuna ${flow === 'Spesa' ? 'uscita' : 'entrata'} in questo periodo.</p>`}`;
 }
 
 // ---------- Charts ----------
@@ -56,31 +61,69 @@ const grid = ({ ticks, y }) => ticks.map(t => `<line class="grid" x1="${LEFT}" x
 // a bar with a round top, standing on the zero line
 const bar = (name, x, width, top) => { const h = BOTTOM - top, r = Math.min(3, h); return h < 0.5 ? '' : `<path class="${name}" d="M${x} ${BOTTOM}v${-(h - r)}q0 ${-r} ${r} ${-r}h${width - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>`; };
 
-const lastMonth = () => { const { period, at } = state.view, now = today().slice(0, 7); return period === 'all' ? now : period === 'month' ? at : at.slice(0, 4) === now.slice(0, 4) ? now : `${at.slice(0, 4)}-12`; };
-const monthsReadout = m => `<b style="text-transform:capitalize">${monthName(m.month)}</b>: entrate ${money(m.income)}, spese ${money(m.spent)}`;
+// ---------- Trend ----------
+const trendMonths = () => monthlyFlows(state.view.trendEnd, state.view.account);
+const monthsReadout = m => `<b class="month">${monthName(m.month)}</b>: entrate ${money(m.income)}, uscite ${money(m.spent)}`;
 
-function monthsCard() {
-  const months = monthlyFlows(lastMonth(), state.view.account), highest = Math.max(...months.map(m => Math.max(m.income, m.spent)));
-  if (!highest) return '';
-  const axis = scale(0, highest), slot = (RIGHT - LEFT) / 12, width = 8.5;
-  return `<h2 class="section" style="margin-top:22px">Ultimi 12 mesi</h2><div class="card padded">
-    <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Spese</span></div>
-    <p class="readout" id="months-readout">${monthsReadout(months.at(-1))}</p>
-    <div class="chart" id="months"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e spese degli ultimi 12 mesi">${grid(axis)}
-      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
-      ${months.map((m, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(m.income))}${bar('out', x + 1, width, axis.y(m.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${monthName(m.month, { month: 'narrow' })}</text>`; }).join('')}</svg></div></div>`;
+function trendSection() {
+  const months = trendMonths(), income = sum(months.map(m => m.income)), spent = sum(months.map(m => m.spent)), saved = sum([income, -spent]);
+  const highest = Math.max(...months.map(m => Math.max(m.income, m.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / 12, width = 8.5;
+  return `<div class="controls two">${stepper(`${shortMonth(months[0].month)} – ${shortMonth(months[11].month)}`, state.view.trendEnd >= thisMonth())}${accountFilter()}</div>
+    <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
+    ${highest ? `<div class="columns"><div class="card padded">
+      <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Uscite</span></div>
+      <p class="readout" id="months-readout">${monthsReadout(months[11])}</p>
+      <div class="chart" id="months"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite di 12 mesi">${grid(axis)}
+        <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
+        ${months.map((m, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(m.income))}${bar('out', x + 1, width, axis.y(m.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${monthName(m.month, { month: 'narrow' })}</text>`; }).join('')}</svg></div></div>
+    <ul class="rows table"><li class="dim small"><span>Mese</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
+      ${[...months].reverse().filter(m => m.income || m.spent).map(m => `<li><button data-action="openAnalysis" data-section="categories" data-at="${m.month}"><b class="month">${shortMonth(m.month)}</b><span class="num">${moneyShort(m.income)}</span><span class="num">${moneyShort(m.spent)}</span><span class="num ${tone(m.saved)}">${moneyShort(m.saved)}</span></button></li>`).join('')}</ul></div>`
+    : '<p class="dim" style="padding:0 4px">Nessun movimento in questi 12 mesi.</p>'}`;
 }
 
-const worthReadout = (points, i) => `<b style="text-transform:capitalize">${monthName(points[i].month)}</b>: ${money(points[i].value)}${i ? ` <span class="dim">(${signed(Math.round((points[i].value - points[i - 1].value) * 100) / 100)})</span>` : ''}`;
-const pointX = (points, i) => LEFT + 6 + (RIGHT - LEFT - 12) * i / (points.length - 1);
+// ---------- Net worth ----------
+const worthReadout = (points, i) => `<b class="month">${monthName(points[i].month)}</b>: ${money(points[i].value)}${i ? ` <span class="dim">(${signed(Math.round((points[i].value - points[i - 1].value) * 100) / 100)})</span>` : ''}`;
+const pointX = (points, i) => LEFT + 6 + (RIGHT - LEFT - 12) * i / Math.max(1, points.length - 1);
 
-function netWorthCard() {
+function worthSection() {
+  const period = currentPeriod(), { start, end, change, ratio } = netWorthChange(period);
+  return `<div class="controls two">${periodControls()}</div>
+    <div class="flows four"><p>Inizio periodo<span class="num">${moneyShort(start)}</span></p><p>Fine periodo<span class="num">${moneyShort(end)}</span></p>
+      <p>Variazione<span class="num ${tone(change)}">${change > 0 ? '+' : ''}${moneyShort(change)}</span></p><p>Variazione %<span class="num ${tone(change)}">${signedPercent(ratio)}</span></p></div>
+    <div class="columns"><div>${compositionCard(period)}</div><div>${historyCard()}</div></div>`;
+}
+
+function compositionCard(period) {
+  const values = balances(periodEnd(period)), { openCategory } = state.view;
+  const types = ACCOUNT_TYPES.map(([id, name], i) => {
+    const accounts = state.accounts.filter(a => a.account_group === id && Math.abs(values.get(a.id)) >= 0.01).sort((a, b) => values.get(b.id) - values.get(a.id));
+    return { id, name, accounts, color: `var(--slice-${i + 1})`, total: sum(accounts.map(a => values.get(a.id))) };
+  }).filter(t => t.accounts.length);
+  if (!types.length) return '<p class="dim" style="padding:0 4px">Nessun saldo in questo periodo.</p>';
+  const slices = types.filter(t => t.total > 0), whole = sum(slices.map(t => t.total)), share = value => value > 0 && whole ? percent(value, whole) : '';
+  let from = 0;
+  const gap = slices.length > 1 ? 0.8 : 0; // hundredths of the circle left empty between slices
+  const ring = slices.map(t => {
+    const size = t.total / whole * 100, arc = `<circle data-action="openBar" data-id="${t.id}" cx="60" cy="60" r="47" pathLength="100" stroke="${t.color}" stroke-dasharray="${Math.max(0.2, size - gap)} 100" stroke-dashoffset="${-from}"><title>${t.name}: ${money(t.total)} (${share(t.total)})</title></circle>`;
+    from += size;
+    return arc;
+  }).join('');
+  return `<div class="card padded"><h3>Com'è composto</h3>
+      <div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="Patrimonio per tipo di conto">${ring}</svg><p><span class="dim small">Totale</span><span class="num">${moneyShort(sum(types.map(t => t.total)))}</span></p></div></div>
+    <ul class="rows bars">${types.map(t => {
+      const open = openCategory === t.id, largest = Math.max(...t.accounts.map(a => values.get(a.id)), 0.01);
+      return `<li><button data-action="openBar" data-id="${t.id}" aria-expanded="${open}"><i class="dot" style="background:${t.color}"></i><span>${line(t.name, share(t.total), t.total)}</span></button>
+        ${open ? `<div class="sub">${t.accounts.map(a => `<button data-action="showAccount" data-id="${a.id}">${line(esc(a.name), share(values.get(a.id)), values.get(a.id), true)}${track(values.get(a.id), largest, t.color)}</button>`).join('')}</div>` : ''}</li>`;
+    }).join('')}</ul>`;
+}
+
+function historyCard() {
   const points = netWorthHistory();
   if (points.length < 2) return '';
   const values = points.map(p => p.value), axis = scale(Math.min(...values), Math.max(...values)), xy = points.map((p, i) => [pointX(points, i), axis.y(p.value)]);
   const every = Math.ceil(points.length / 5);
-  return `<h2 class="section" style="margin-top:22px">Patrimonio nel tempo</h2><div class="card padded">
-    <p class="dim small">Tutti i conti, alla fine di ogni mese.</p><p class="readout" id="worth-readout">${worthReadout(points, points.length - 1)}</p>
+  return `<div class="card padded"><h3>Nel tempo</h3>
+    <p class="readout" id="worth-readout">${worthReadout(points, points.length - 1)}</p>
     <div class="chart" id="worth"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio alla fine di ogni mese">${grid(axis)}
       <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/><polyline points="${xy.map(p => p.join()).join(' ')}"/>
       <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="5"/>
@@ -93,9 +136,9 @@ export function pointAtChart(event) {
   const index = (n, share) => Math.min(n - 1, Math.max(0, share));
   let x;
   if (chart.id === 'months') {
-    const months = monthlyFlows(lastMonth(), state.view.account), slot = (RIGHT - LEFT) / 12, i = index(12, Math.floor((at - LEFT) / slot));
+    const slot = (RIGHT - LEFT) / 12, i = index(12, Math.floor((at - LEFT) / slot));
     x = LEFT + slot * (i + 0.5);
-    $('#months-readout').innerHTML = monthsReadout(months[i]);
+    $('#months-readout').innerHTML = monthsReadout(trendMonths()[i]);
   } else {
     const points = netWorthHistory(), i = index(points.length, Math.round((at - LEFT - 6) / (RIGHT - LEFT - 12) * (points.length - 1)));
     x = pointX(points, i);

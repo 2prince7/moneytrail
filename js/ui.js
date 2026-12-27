@@ -12,6 +12,10 @@ const fixed = value => Math.abs(value) < 0.005 ? 0 : value; // never "-0,00"
 export const money = value => euro.format(fixed(value));
 export const moneyShort = value => euroShort.format(Math.abs(value) < 0.5 ? 0 : value);
 export const signed = value => (value > 0 ? '+' : '') + money(value);
+// 0.0825 → "+8,3%"
+const percentText = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+export const signedPercent = ratio => ratio === null ? '–' : percentText.format(ratio).replace(/\s/g, '');
+export const tone = value => Math.abs(value) < 0.005 ? '' : value > 0 ? 'plus' : 'minus'; // green or red
 
 // Reads "12,50", "12.50" or "1.234,50". Not a valid amount → undefined.
 export function readAmount(text, { negative = false } = {}) {

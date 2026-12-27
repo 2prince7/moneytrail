@@ -3,7 +3,7 @@
 const CACHE = 'moneytrail-files';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'fonts/figtree-latin.woff2', 'icons/icon-180.png', 'icons/icon-192.png',
-  'js/vendor/supabase.js', 'js/app.js', 'js/config.js', 'js/db.js', 'js/figures.js', 'js/state.js', 'js/storage.js', 'js/theme.js', 'js/ui.js',
+  'js/vendor/supabase.js', 'js/app.js', 'js/choices.js', 'js/config.js', 'js/db.js', 'js/figures.js', 'js/state.js', 'js/storage.js', 'js/theme.js', 'js/ui.js',
   'js/screens/analysis.js', 'js/screens/entry.js', 'js/screens/home.js', 'js/screens/login.js', 'js/screens/manage.js', 'js/screens/movements.js', 'js/screens/settings.js'];
 
 self.addEventListener('install', event => {

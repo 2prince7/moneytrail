@@ -15,12 +15,13 @@ Files, code, comments and database structure are in English. The interface and t
 | `js/app.js` | Startup, button actions, fields and forms |
 | `js/state.js` | Data in memory and current screen |
 | `js/figures.js` | Every calculation: balances, net worth, totals |
+| `js/choices.js` | Icons and colors the user can choose from |
 | `js/db.js` | Reads from and saves to Supabase |
 | `js/storage.js` | Data kept on the phone |
 | `js/theme.js` | Light and dark colors |
 | `js/ui.js` | Shared helpers: amounts, dates, messages |
 | `js/screens/` | The screens. `manage.js` holds accounts, categories and recurring transactions |
-| `js/vendor/supabase.js` | supabase-js |
+| `js/vendor/` | supabase-js, license of the Lucide icons |
 | `sw.js` | Keeps a copy of the app files, to open it without signal. New files must be added to its list |
 | `database/` | Database schema: SQL script and diagram |
 

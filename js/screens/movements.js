@@ -1,32 +1,33 @@
 // The list of everything recorded, with search and filters.
 import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
 import { movements, sum } from '../figures.js';
-import { esc, money, signed, dayKey, dayName, options, formatDate } from '../ui.js';
+import { iconSvg } from '../choices.js';
+import { esc, tone, money, signed, dayKey, dayName, options, formatDate } from '../ui.js';
 
 export function categoryIcon(category) {
   const main = category?.parent_id ? categoryById(category.parent_id) : category;
-  return `<span class="icon emoji" style="--group:${esc(category?.color ?? '#5f6b66')}" aria-hidden="true">${esc(category?.icon || main?.icon || [...(category?.name ?? '?')][0].toUpperCase())}</span>`;
+  return `<span class="icon" style="--group:${esc(category?.color ?? '#6b7772')}" aria-hidden="true">${iconSvg(category?.icon) || iconSvg(main?.icon) || esc([...(category?.name ?? '?')][0].toUpperCase())}</span>`;
 }
-const symbol = (text, color) => `<span class="icon emoji" style="--group:${color}" aria-hidden="true">${text}</span>`;
+const symbol = name => `<span class="icon" style="--group:#6b7772" aria-hidden="true">${iconSvg(name)}</span>`;
+export const amountOf = value => `<span class="num ${tone(value)}">${signed(value)}</span>`;
 
 export function movementRow(m) {
   const category = categoryById(m.category_id), future = Date.parse(m.occurred_at) > Date.now() ? ' · in programma' : '';
   let icon, name, details, value;
   if (m.type === 'Trasferimento') {
-    icon = symbol('⇄', '#5f6b66');
+    icon = symbol('arrow-left-right');
     name = m.title || 'Trasferimento';
     details = `${accountById(m.from_account_id)?.name} → ${accountById(m.to_account_id)?.name}`;
     // seen from the receiving account, what counts is the amount that arrived
-    value = m.received_amount == null ? money(m.amount) : state.view.screen === 'movements' && state.view.filterAccount === m.to_account_id ? money(m.received_amount) : `${money(m.amount)}<br><span class="small">→ ${money(m.received_amount)}</span>`;
+    value = `<span class="num dim">${m.received_amount == null ? money(m.amount) : state.view.screen === 'movements' && state.view.filterAccount === m.to_account_id ? money(m.received_amount) : `${money(m.amount)}<br><span class="small">→ ${money(m.received_amount)}</span>`}</span>`;
   } else {
     const main = category?.parent_id ? categoryById(category.parent_id) : null;
-    icon = m.kind === 'Rettifica' ? symbol('±', '#5f6b66') : categoryIcon(category);
+    icon = m.kind === 'Rettifica' ? symbol('scale') : categoryIcon(category);
     name = m.title || category?.name || 'Rettifica saldo';
     details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
-    value = m.amount > 0 ? signed(m.amount) : money(m.amount);
+    value = m.kind === 'Rettifica' ? `<span class="num dim">${signed(m.amount)}</span>` : amountOf(m.amount);
   }
-  return `<li><button data-action="edit" data-id="${m.id}">${icon}<span><b>${esc(name)}</b><span class="dim small">${esc(details + future)}</span></span>
-    <span class="num ${m.type === 'Entrata' ? 'plus' : m.type === 'Trasferimento' ? 'dim' : ''}">${value}</span></button></li>`;
+  return `<li><button data-action="edit" data-id="${m.id}">${icon}<span><b>${esc(name)}</b><span class="dim small">${esc(details + future)}</span></span>${value}</button></li>`;
 }
 
 export function found() {

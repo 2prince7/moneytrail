@@ -1,6 +1,6 @@
 // Entry point: draws the current screen and reacts to taps and edits.
 // Every button has data-action="name": the name matches a function in "actions".
-import { state, resetView, active, accountById, categoryById, mainCategories, subcategories } from './state.js';
+import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories } from './state.js';
 import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, toast, hideToast, runUndo } from './ui.js';
 import { balances, nextOccurrence } from './figures.js';
 import * as db from './db.js';
@@ -108,7 +108,7 @@ function saveEntry() {
   if (!d.accountId) return toast('Prima aggiungi un conto nelle Impostazioni');
   if (transfer && (!d.toId || d.toId === d.accountId)) return toast('Scegli due conti diversi');
   const received = transfer && d.received.trim() ? readAmount(d.received) : amount;
-  if (!received) return toast('Controlla l\'importo arrivato');
+  if (!received) return toast('Controlla l\'importo accreditato');
   if (!transfer && !adjustment && !d.categoryId) return toast('Scegli una categoria');
   if (!d.date || !d.time) return toast('Controlla data e ora');
   const every = Number(d.every);
@@ -120,7 +120,7 @@ function saveEntry() {
   const table = transfer ? 'transfer' : 'transaction', value = d.type === 'Spesa' ? -amount : amount;
   const row = transfer ? { ...common, amount, received_amount: received === amount ? null : received, from_account_id: d.accountId, to_account_id: d.toId }
     : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId };
-  let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${d.type} salvata`;
+  let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${KIND_NAMES[d.type]} salvata`;
 
   if (d.id) {
     Object.assign(openRow(table, d.id), row);
@@ -212,6 +212,14 @@ const actions = {
   },
 
   // Analysis
+  chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: null }); $('#screen').scrollTop = 0; },
+  // from the Home or from one month of the trend: always starts from a known period
+  openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
+    const account = view().screen === 'analysis' ? view().account : '';
+    actions.go({ id: 'analysis' });
+    Object.assign(view(), { section, flow, at, account, period: 'month', trendEnd: today().slice(0, 7), openCategory: null });
+    $('#screen').scrollTop = 0;
+  },
   choosePeriod({ id }) { Object.assign(view(), { period: id, openCategory: null }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
   movePeriod({ step }) { movePeriod(+step); view().openCategory = null; },
   chooseFlow({ id }) { Object.assign(view(), { flow: id, openCategory: null }); },
@@ -219,9 +227,9 @@ const actions = {
 
   // Accounts, categories and recurring transactions
   openRow({ id }) { view().openId = view().openId === id ? null : id; },
-  moveRow({ table, step }) {
+  moveRow({ table, step, id }) {
     // moves among the rows shown together, then numbers the whole list again
-    const row = openRow(table), list = rowsOf(table), group = list.filter(r => !r.archived_at === !row.archived_at && (table !== 'category' || (r.parent_id === row.parent_id && r.is_income === row.is_income)));
+    const row = openRow(table, id), list = rowsOf(table), group = list.filter(r => !r.archived_at === !row.archived_at && (table !== 'category' || (r.parent_id === row.parent_id && r.is_income === row.is_income)));
     const other = group[group.indexOf(row) + +step];
     if (!other) return;
     const from = list.indexOf(row), to = list.indexOf(other);
@@ -295,7 +303,11 @@ const fields = {
 document.addEventListener('change', event => {
   const { target } = event;
   if (target.dataset.draft) editDraft(target, true);
-  else fields[target.dataset.field]?.(target);
+  else if (target.closest('.choice') && !target.dataset.field) { // in the form of a new row: just show the choice
+    const details = target.closest('.choice');
+    details.querySelector('summary').innerHTML = target.nextElementSibling.innerHTML;
+    details.open = false;
+  } else fields[target.dataset.field]?.(target);
 });
 document.addEventListener('input', event => {
   const { target } = event;
@@ -331,18 +343,18 @@ const forms = {
     if (!name) return toast('Scrivi il nome del conto');
     if (nameTaken('account', {}, name)) return toast('Questo conto esiste già');
     if (balance === undefined) return toast('Controlla il saldo');
-    const row = { id: newId(), name, account_group: $('#new-group').value, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
+    const row = { id: newId(), name, account_group: $('#new-type').value, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
     state.accounts.push({ ...row, archived_at: null });
     db.insertRow('account', row);
     adjustBalance(row.id, balance);
     toast(`${name} aggiunto`);
     render();
   },
-  newCategory() {
+  newCategory(form) {
     const name = $('#new-name').value.trim();
     if (!name) return toast('Scrivi il nome della categoria');
     if (nameTaken('category', { parent_id: null }, name)) return toast('Questa categoria esiste già');
-    insertCategory({ name, icon: $('#new-icon').value.trim() || null, color: $('#new-color').value, is_income: !!$('#new-income').value });
+    insertCategory({ name, icon: form.elements['new-icon'].value || null, color: form.elements['new-color'].value, is_income: !!$('#new-income').value });
     toast(`${name} aggiunta`);
     render();
   },
