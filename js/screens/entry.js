@@ -1,6 +1,6 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, options, segments, today } from '../ui.js';
+import { esc, options, segments, today, whenInput } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -12,11 +12,15 @@ function categoryPicker(d) {
   const main = mainCategories().filter(c => c.id === mainId || (!c.archived_at && c.is_income === income));
   const subs = mainId ? subcategories(mainId).filter(c => !c.archived_at || c.id === d.categoryId) : [];
   const newName = kind => state.view.adding === kind ? `<div class="inline"><input id="new-category" maxlength="60" autocomplete="off" aria-label="Nome" placeholder="${kind === 'category' ? 'Nuova categoria' : 'Nuova sottocategoria'}"><button type="button" class="ghost" data-action="createCategory">Aggiungi</button></div>` : '';
-  return `<p class="label">Categoria</p>
+  const chosenButton = (label, id, content) => `<div class="field">${label}<button type="button" class="chosen" data-action="reopen" data-id="${id}">${content}</button></div>`;
+  if (!mainId || d.picking === 'category') return `<p class="label">Categoria</p>
     <div class="pick">${main.map(c => `<button type="button" data-action="pickCategory" data-id="${c.id}" aria-pressed="${c.id === mainId}">${categoryIcon(c)}${esc(c.name)}</button>`).join('')}
-      <button type="button" data-action="addCategory" data-id="category"><span class="icon accent" aria-hidden="true">+</span>Nuova</button></div>${newName('category')}
-    ${mainId ? `<p class="label">Sottocategoria di ${esc(categoryById(mainId).name)}</p><div class="chips tight">${subs.map(c => `<button type="button" data-action="pickSubcategory" data-id="${c.id}" aria-pressed="${c.id === d.categoryId}">${esc(c.name)}</button>`).join('')}
-      <button type="button" data-action="addCategory" data-id="subcategory">+ Nuova</button></div>${newName('subcategory')}` : ''}`;
+      <button type="button" data-action="addCategory" data-id="category"><span class="icon accent" aria-hidden="true">+</span>Nuova</button></div>${newName('category')}`;
+  // once chosen, the lists close and only the names stay: a tap opens them again
+  const mainButton = chosenButton('Categoria', 'category', `${categoryIcon(categoryById(mainId))}<span>${esc(categoryById(mainId).name)}</span>`);
+  return d.picking === 'subcategory' ? `${mainButton}<p class="label">Sottocategoria</p><div class="chips tight">${subs.map(c => `<button type="button" data-action="pickSubcategory" data-id="${c.id}" aria-pressed="${c.id === d.categoryId}">${esc(c.name)}</button>`).join('')}
+      <button type="button" data-action="addCategory" data-id="subcategory">+ Nuova</button></div>${newName('subcategory')}`
+    : `<div class="grid2">${mainButton}${chosenButton('Sottocategoria', 'subcategory', `<span class="${chosen.parent_id ? '' : 'dim'}">${chosen.parent_id ? esc(chosen.name) : 'Nessuna'}</span>`)}</div>`;
 }
 
 export function entryScreen() {
@@ -27,13 +31,14 @@ export function entryScreen() {
     ${d.id ? `<h1>${adjustment ? 'Rettifica saldo' : KIND_NAMES[d.type]}</h1>` : ''}
     ${adjustment || (d.id && transfer) ? '' : segments('chooseType', d.id ? TYPES.slice(0, 2) : TYPES, d.type)}
     <div class="amount ${{ Spesa: 'minus', Entrata: 'plus' }[d.type] ?? ''}"><input id="amount" data-draft="amount" inputmode="${adjustment ? 'text' : 'decimal'}" autocomplete="off" aria-label="Importo in euro" placeholder="0" value="${esc(d.amount)}"><span>€</span></div>
-    ${transfer || adjustment ? '' : categoryPicker(d)}
-    ${field('title', 'Titolo', `<input id="title" data-draft="title" list="titles" maxlength="120" autocomplete="off" placeholder="Facoltativo" value="${esc(d.title)}">`)}<datalist id="titles">${titles.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    ${transfer || adjustment ? '' : `<div id="picker">${categoryPicker(d)}</div>`}
+    ${field('title', 'Titolo', `<input id="title" data-draft="title" list="titles" maxlength="120" autocomplete="off" placeholder="${d.autoTitle ? 'Nome della categoria' : 'Facoltativo'}" value="${esc(d.title)}">`)}<datalist id="titles">${titles.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
     <div class="grid2">
       ${transfer ? field('accountId', 'Dal conto', `<select data-draft="accountId">${accountOptions(d.accountId)}</select>`) + field('toId', 'Al conto', `<select data-draft="toId">${accountOptions(d.toId)}</select>`)
         : field('accountId', 'Conto', `<select data-draft="accountId">${accountOptions(d.accountId)}</select>`)}
-      ${field('date', 'Data', `<input type="date" data-draft="date" required value="${esc(d.date)}">`)}
-      ${field('time', 'Ora', `<input type="time" data-draft="time" required value="${esc(d.time)}">`)}
+      ${field('date', 'Data', whenInput('date', 'data-draft="date" required', d.date))}
+      ${field('time', 'Ora', whenInput('time', 'data-draft="time" required', d.time))}
     </div>
     ${transfer ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale all'importo" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">Compilalo solo se non coincide con l\'importo inviato.</p>' : ''}
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}

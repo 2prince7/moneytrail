@@ -44,6 +44,10 @@ export function dayName(key) {
   return text[0].toUpperCase() + text.slice(1);
 }
 
+// Date and time fields. Browsers write them in the language of the device, so our own text covers them.
+export const whenText = (type, value) => !value ? 'Scegli' : type === 'time' ? value : formatDate(value, { day: 'numeric', month: 'short', year: 'numeric' });
+export const whenInput = (type, attributes, value) => `<span class="when"><span>${whenText(type, value)}</span><input type="${type}" ${attributes} value="${esc(value)}"></span>`;
+
 export const backTo = (screen, label) => `<button class="back" data-action="go" data-id="${screen}">‹ ${label}</button>`;
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const options = (list, selected) => list.map(([id, label]) => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');

@@ -200,7 +200,11 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 .inline button { flex: none; }
 textarea { font: inherit; }
 .check { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-weight: 600; min-height: 44px; }
-.check input { width: 25px; height: 25px; min-height: 0; flex: none; accent-color: var(--accent); }
+/* A switch drawn here, because every browser draws its own box */
+.check input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 50px; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 15px; background: color-mix(in srgb, var(--dim) 45%, var(--bg)); cursor: pointer; transition: background .15s; }
+.check input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.check input:checked { background: var(--in); }
+.check input:checked::before { transform: translateX(20px); }
 
 /* ---------- Analysis ---------- */
 .period { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
@@ -290,9 +294,16 @@ textarea { font: inherit; }
 .fold .arrow { flex: none; }
 .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 
-/* Without this the iPhone draws date and time wider than the screen */
-input[type=date], input[type=time] { appearance: none; -webkit-appearance: none; display: block; min-width: 0; max-width: 100%; height: 48px; }
-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+/* Date and time: the real field is invisible over our text, so every device shows the same */
+.when { position: relative; display: flex; align-items: center; min-height: 48px; margin-top: 5px; padding: 0 13px; border-radius: 13px; background: var(--soft); color: var(--ink); font-size: 16px; }
+.when input { position: absolute; inset: 0; width: 100%; max-width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.when:focus-within { outline: 2.5px solid var(--accent-text); outline-offset: 2px; }
+
+/* What was chosen, with the list closed */
+.chosen { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 5px; padding: 8px 34px 8px 10px; border-radius: 13px; text-align: left; font-weight: 600; font-size: 16px; line-height: 1.2; color: var(--ink); box-shadow: var(--shadow); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%2386928d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4-4 4 4M2 11.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center / 11px; }
+.chosen .icon { width: 36px; height: 36px; border-radius: 11px; font-size: 16px; }
+.chosen > span:only-child { padding-left: 4px; }
+#picker { scroll-margin-top: calc(16px + env(safe-area-inset-top)); }
 
 /* The open section stands out in the bar at the bottom */
 #tabs button:not(.add) svg { width: 58px; height: 30px; padding: 3px 17px; border-radius: 15px; }
@@ -326,6 +337,7 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
   .tile > b { margin: 0; align-self: end; }
   .tile > .small { align-self: start; }
   .while-adding { display: none !important; }
+  .narrow > .grid2:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
   .latest > :nth-child(n+6) { display: none; }
 }
 

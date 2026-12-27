@@ -1,7 +1,7 @@
 // The lists behind the movements: accounts, categories, recurring transactions.
 import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, ACCOUNT_TYPES, accountTypeName, UNITS } from '../state.js';
 import { balances, sum, monthlyAmount } from '../figures.js';
-import { esc, tone, signed, backTo, money, moneyShort, options, amountText, formatDate, today } from '../ui.js';
+import { esc, tone, signed, backTo, money, moneyShort, options, amountText, formatDate, today, whenInput } from '../ui.js';
 import { categoryIcon, amountOf } from './movements.js';
 import { accountIcon } from './home.js';
 import { ICONS, iconLabel, iconSvg, COLORS } from '../choices.js';
@@ -81,7 +81,7 @@ export function recurringScreen() {
           <div class="grid2">${edit('recurring_transaction', 'amount', 'Importo', text(amountText(Math.abs(r.amount)), 'inputmode="decimal"'))}
           ${edit('recurring_transaction', 'account_id', 'Conto', at => `<select ${at}>${options([...active(state.accounts), ...[accountById(r.account_id)].filter(a => a?.archived_at)].map(a => [a.id, a.name]), r.account_id)}</select>`)}
           ${edit('recurring_transaction', 'every', 'Ogni', text(r.every, 'inputmode="numeric"'))}${edit('recurring_transaction', 'unit', 'Periodo', at => `<select ${at}>${options(UNITS, r.unit)}</select>`)}</div>
-          ${edit('recurring_transaction', 'next_date', 'Prossima data', text(r.next_date, `type="date" min="${today()}"`))}
+          ${edit('recurring_transaction', 'next_date', 'Prossima data', at => whenInput('date', `${at} min="${today()}"`, r.next_date))}
           <div class="actions" style="justify-content:flex-end">${state.transactions.some(t => t.recurring_transaction_id === r.id) ? `<button class="link" data-action="toggleArchive" data-table="recurring_transaction">${r.archived_at ? 'Riattiva' : 'Termina'}</button>` : '<button class="link" data-action="deleteRow" data-table="recurring_transaction">Elimina</button>'}</div></div>` : ''}</li>`;
     }).join('')}</ul>`);
 }

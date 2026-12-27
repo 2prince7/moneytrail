@@ -1,7 +1,7 @@
 // Entry point: draws the current screen and reacts to taps and edits.
 // Every button has data-action="name": the name matches a function in "actions".
 import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories } from './state.js';
-import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, toast, hideToast, runUndo } from './ui.js';
+import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, toast, hideToast, runUndo, whenText } from './ui.js';
 import { balances, nextOccurrence } from './figures.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
@@ -93,12 +93,25 @@ function adjustBalance(accountId, real) {
 const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
-  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese' };
+  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese',
+    picking: 'category', autoTitle: storage.readAutoTitle() }; // picking: the open list, category | subcategory | null
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
-  return { ...emptyDraft(), id: row.id, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
+  return { ...emptyDraft(), id: row.id, picking: null, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
     title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '' };
+}
+
+// With the option on, the title is the name of the chosen category or subcategory.
+function fillTitle() {
+  const { draft } = view();
+  if (draft.autoTitle) draft.title = categoryById(draft.categoryId)?.name ?? '';
+}
+function setCategory(id, picking) {
+  Object.assign(view().draft, { categoryId: id, picking });
+  view().adding = null;
+  fillTitle();
+  setTimeout(() => $('#picker')?.scrollIntoView({ block: 'nearest' })); // closing a list moves everything up
 }
 
 function saveEntry() {
@@ -180,13 +193,13 @@ const actions = {
   },
 
   // Entry screen
-  chooseType({ id }) { Object.assign(view().draft, { type: id, categoryId: null, ...(id === 'Trasferimento' && { repeat: false }) }); view().adding = null; },
+  chooseType({ id }) { Object.assign(view().draft, { type: id, ...(id === 'Trasferimento' && { repeat: false }) }); setCategory(null, 'category'); },
   pickCategory({ id }) {
-    const { draft } = view(), current = categoryById(draft.categoryId);
-    draft.categoryId = (current?.parent_id ?? current?.id) === id ? null : id;
-    view().adding = null;
+    const { categoryId } = view().draft, current = categoryById(categoryId), same = (current?.parent_id ?? current?.id) === id;
+    setCategory(same ? categoryId : id, active(subcategories(id)).length ? 'subcategory' : null);
   },
-  pickSubcategory({ id }) { const { draft } = view(); draft.categoryId = draft.categoryId === id ? categoryById(id).parent_id : id; },
+  pickSubcategory({ id }) { setCategory(view().draft.categoryId === id ? categoryById(id).parent_id : id, null); },
+  reopen({ id }) { view().draft.picking = id; view().adding = null; },
   addCategory({ id }) { view().adding = view().adding === id ? null : id; setTimeout(() => $('#new-category')?.focus()); },
   createCategory() {
     const { draft, adding } = view(), name = $('#new-category').value.trim(), chosen = categoryById(draft.categoryId);
@@ -194,8 +207,7 @@ const actions = {
     if (!name) { toast('Scrivi il nome'); return false; }
     const existing = list.find(c => sameName(c.name, name));
     if (existing) { toast(existing.archived_at ? 'Esiste già, ma è archiviata. Riattivala nelle Impostazioni.' : 'Esiste già'); return false; }
-    draft.categoryId = insertCategory({ name, parent_id: main?.id, is_income: draft.type === 'Entrata', color: main?.color }).id;
-    view().adding = null;
+    setCategory(insertCategory({ name, parent_id: main?.id, is_income: draft.type === 'Entrata', color: main?.color }).id, null);
   },
 
   // Recurring transactions
@@ -257,6 +269,9 @@ document.addEventListener('click', event => {
   if (actions[action](data) === false) return;
   render();
 });
+
+// On the computer the calendar opens from the whole field, not only from its small icon.
+document.addEventListener('click', ({ target }) => { if (target.closest('.when')) try { target.showPicker(); } catch { /* not available: the field still works */ } });
 
 // ---------- Edited fields ----------
 // Saved as soon as you leave the field. An invalid value is reverted.
@@ -322,6 +337,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('input', event => {
   const { target } = event;
+  if (target.closest('.when')) target.previousElementSibling.textContent = whenText(target.type, target.value);
   if (target.dataset.draft) return editDraft(target, false);
   if (target.id !== 'search') return;
   Object.assign(view(), { search: target.value, shown: 60 });
@@ -332,12 +348,21 @@ document.addEventListener('input', event => {
 function editDraft(input, finished) {
   const { draft } = view(), name = input.dataset.draft;
   draft[name] = input.type === 'checkbox' ? input.checked : input.value;
+  if (name === 'title' && draft.autoTitle) { // written by hand: this time the category does not fill it
+    draft.autoTitle = false;
+    $('#auto-title').checked = false;
+  }
   if (!finished) return;
+  if (name === 'autoTitle') {
+    storage.writeAutoTitle(draft.autoTitle);
+    if (draft.autoTitle) fillTitle();
+    return render();
+  }
   if (name === 'repeat' || (name === 'date' && draft.repeat)) return render();
   // a title already used brings back its category
   if (name === 'title' && !draft.id && !draft.categoryId && draft.type !== 'Trasferimento') {
     const before = state.transactions.find(t => t.kind === draft.type && t.title && sameName(t.title, draft.title) && !categoryById(t.category_id)?.archived_at);
-    if (before) { draft.categoryId = before.category_id; render(); }
+    if (before) { draft.categoryId = before.category_id; draft.picking = null; render(); }
   }
 }
 
