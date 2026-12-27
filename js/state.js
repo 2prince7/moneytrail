@@ -13,7 +13,7 @@ const emptyView = () => ({
   draft: null,             // what is being added or edited
   adding: null,            // new category typed inside the entry screen: 'category' | 'subcategory'
   openId: null,            // open account, category or recurring transaction
-  search: '', filterAccount: '', filterCategory: '', filterMonth: '', // movements
+  search: '', filterAccount: '', filterCategory: '', filterMonth: '', filtersOpen: false, // movements
   shown: 60,               // how many movements are drawn
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all

@@ -237,6 +237,12 @@ textarea { font: inherit; }
 .month::first-letter { text-transform: uppercase; }
 
 #movement-list { margin-top: 8px; }
+#filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
+.filter-button { display: flex; align-items: center; gap: 9px; font-weight: 600; background: var(--tint); }
+.filter-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.filter-button[aria-expanded=true] { background: var(--tint-strong); }
+.count { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #fff; font-size: 13px; }
+.used { display: flex; flex: 1; align-items: center; gap: 8px; }
 .brand, #tabs .add span { display: none; }
 
 .pad > .hero { margin: 0 0 14px; }

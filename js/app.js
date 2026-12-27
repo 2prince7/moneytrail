@@ -7,7 +7,7 @@ import * as db from './db.js';
 import * as storage from './storage.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
-import { movementsScreen, movementList } from './screens/movements.js';
+import { movementsScreen, movementList, filterBar } from './screens/movements.js';
 import { entryScreen } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
@@ -168,7 +168,7 @@ const actions = {
   go({ id }) {
     const { screen } = view();
     Object.assign(view(), { screen: id, draft: null, adding: null, openId: null });
-    if (id === 'movements' && screen !== 'entry') Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', shown: 60 });
+    if (id === 'movements' && screen !== 'entry') Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', filtersOpen: false, shown: 60 });
   },
   chooseTheme({ id }) { window.theme.choose(id); },
 
@@ -178,6 +178,8 @@ const actions = {
     const transfer = openRow('transfer', id), row = transfer ?? openRow('transaction', id);
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });
   },
+  toggleFilters() { view().filtersOpen = !view().filtersOpen; },
+  clearFilters() { Object.assign(view(), { filterAccount: '', filterCategory: '', filterMonth: '', shown: 60 }); },
   showMore() { view().shown += 100; },
   showAccount({ id }) { actions.go({ id: 'movements' }); view().filterAccount = id; },
   showCategory({ id }) {
@@ -304,7 +306,7 @@ const READ = { // text of the field → value of the column. undefined = not val
 };
 
 const fields = {
-  filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); },
+  filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); $('#filter-bar').innerHTML = filterBar(); },
   async userName(input) {
     const before = state.userName, name = input.value.trim();
     const show = value => { state.userName = value; if ($('#user-name')) { $('#user-name').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
