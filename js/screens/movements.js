@@ -51,14 +51,14 @@ export function movementList() {
     ${shown.length < list.length ? '<p class="apart"><button class="ghost" data-action="showMore">Mostra altri</button></p>' : ''}`;
 }
 
-const monthLabel = month => formatDate(month + '-01', { month: 'long', year: 'numeric' });
+const monthLabel = month => { const text = formatDate(month + '-01', { month: 'long', year: 'numeric' }); return text[0].toUpperCase() + text.slice(1); };
 
 // The button and, even when the filters are closed, what is being filtered.
 export function filterBar() {
-  const { filterMonth, filterAccount, filterCategory, filtersOpen } = state.view;
-  const used = [filterMonth && monthLabel(filterMonth), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
+  const { search, filterMonth, filterAccount, filterCategory, filtersOpen } = state.view;
+  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryById(filterCategory)?.name].filter(Boolean);
   return `<button class="filter-button" data-action="toggleFilters" aria-expanded="${filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button>
-    ${used.length ? `<p class="used small"><span class="month">${esc(used.join(' · '))}</span><button class="link" data-action="clearFilters">Togli</button></p>` : ''}`;
+    ${used.length ? `<p class="used small"><span>${esc(used.join(' · '))}</span><button class="link" data-action="clearFilters">Togli</button></p>` : ''}`;
 }
 
 export function movementsScreen() {
@@ -67,9 +67,9 @@ export function movementsScreen() {
   const categories = mainCategories().flatMap(c => [[c.id, c.name], ...subcategories(c.id).map(s => [s.id, `– ${s.name}`])]);
   return `<div class="pad"><h1>Movimenti</h1><div class="columns side">
     <div class="filters">
-    <label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
     <div id="filter-bar">${filterBar()}</div>
-    ${view.filtersOpen ? `<div class="grid2">
+    ${view.filtersOpen ? `<label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
+    <div class="grid2">
       <label class="field">Mese<select data-field="filter" data-column="filterMonth">${options([['', 'Tutti'], ...months], view.filterMonth)}</select></label>
       <label class="field">Conto<select data-field="filter" data-column="filterAccount">${options([['', 'Tutti'], ...state.accounts.map(a => [a.id, a.name])], view.filterAccount)}</select></label>
     </div>

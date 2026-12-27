@@ -179,7 +179,7 @@ const actions = {
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });
   },
   toggleFilters() { view().filtersOpen = !view().filtersOpen; },
-  clearFilters() { Object.assign(view(), { filterAccount: '', filterCategory: '', filterMonth: '', shown: 60 }); },
+  clearFilters() { Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', shown: 60 }); },
   showMore() { view().shown += 100; },
   showAccount({ id }) { actions.go({ id: 'movements' }); view().filterAccount = id; },
   showCategory({ id }) {
@@ -362,6 +362,7 @@ document.addEventListener('input', event => {
   if (target.id !== 'search') return;
   Object.assign(view(), { search: target.value, shown: 60 });
   $('#movement-list').innerHTML = movementList();
+  $('#filter-bar').innerHTML = filterBar();
 });
 
 // The entry form is copied into the draft while you type, so redrawing never loses anything.

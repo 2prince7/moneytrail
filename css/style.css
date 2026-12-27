@@ -15,7 +15,7 @@
   --tint: color-mix(in srgb, var(--accent) 16%, #fff);
   --tint-strong: color-mix(in srgb, var(--accent) 38%, #fff);
   --accent-text: color-mix(in srgb, var(--accent) 90%, #000);
-  --bar: #0f5a43;
+  --bar: linear-gradient(#1d7a5d, #0f5a43 55%, #0b4835);
   --shadow: 0 2px 18px 2px rgb(50 80 68 / .10);
   --in: #13805f; --out: #c8453b; --in-text: #13805f; --out-text: #bd3d34;
   --slice-1: #13805f; --slice-2: #b9791a; --slice-3: #7a5fb5;
@@ -31,7 +31,7 @@
   --tint: color-mix(in srgb, var(--accent) 30%, #1d1d1d);
   --tint-strong: color-mix(in srgb, var(--accent) 60%, #242424);
   --accent-text: color-mix(in srgb, var(--accent) 42%, #fff);
-  --bar: #17483a;
+  --bar: linear-gradient(#236651, #17483a 55%, #103529);
   --shadow: none;
   --in: #2f9f7a; --out: #d9574c; --in-text: #5cc49f; --out-text: #f08a80;
   --slice-1: #2f9f7a; --slice-2: #c98a2b; --slice-3: #8f78cf;
@@ -324,20 +324,23 @@ textarea { font: inherit; }
 /* ---------- Phone only ---------- */
 @media (max-width: 999.98px) {
   /* The menu floats over the page, in the green of the icon: it never looks like one of the cards */
-  #tabs { --on-bar: rgb(255 255 255 / .72); position: absolute; z-index: 3; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); padding: 6px; border-radius: 26px; background: var(--bar); box-shadow: 0 8px 26px rgb(0 0 0 / .28); }
+  #tabs { --on-bar: rgb(255 255 255 / .72); position: absolute; z-index: 3; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); padding: 6px; border-radius: 26px; background: var(--bar); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -1px 0 rgb(0 0 0 / .25), 0 3px 6px rgb(0 0 0 / .18), 0 14px 32px rgb(0 0 0 / .32); }
   #tabs button { color: var(--on-bar); }
   #tabs [aria-current=page] { color: #fff; }
-  #tabs { grid-template-columns: 1fr 1fr 62px 1fr 1fr; }
+  #tabs { grid-template-columns: 1fr 1fr 66px 1fr 1fr; }
   #tabs button:not(.add) { min-height: 54px; align-content: center; padding: 0; border-radius: 19px; font-size: 11px; }
   #tabs button:not(.add) svg { width: 24px; height: 24px; padding: 0; }
-  #tabs [aria-current=page] { background: rgb(255 255 255 / .2); font-weight: 650; }
+  #tabs [aria-current=page] { background: linear-gradient(rgb(255 255 255 / .28), rgb(255 255 255 / .12)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 2px 6px rgb(0 0 0 / .2); font-weight: 650; }
   #tabs [aria-current=page] svg { background: none; }
-  #tabs .add { width: 54px; height: 54px; background: #fff; color: var(--accent); }
+  /* round and raised above the bar; the ring in the color of the page detaches it */
+  #tabs .add { width: 66px; height: 66px; margin: -28px 0 0; border-radius: 50%; border: 4px solid var(--bg); background: radial-gradient(circle at 35% 25%, #fff 20%, #cfe6dc) padding-box; color: var(--accent); box-shadow: inset 0 -3px 6px rgb(15 90 67 / .28), 0 8px 18px rgb(0 0 0 / .3); transition: transform .12s; }
+  #tabs .add svg { width: 30px; height: 30px; stroke-width: 2.8; }
+  #tabs .add:active { transform: scale(.94); opacity: 1; }
   #tabs :focus-visible { outline-color: #fff; }
   /* the page fades out behind it */
-  #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
-  #screen > .pad { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
-  #toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+  #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(126px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
+  #screen > .pad { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(120px + env(safe-area-inset-bottom)); }
 
   /* plain text on the line of the title, away from the amount */
   .detail { top: 11px; right: 6px; background: none; color: var(--accent-text); font-weight: 600; }
