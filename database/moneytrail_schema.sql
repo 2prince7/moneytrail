@@ -90,9 +90,7 @@ create table public.transaction (
   amount                    numeric(12,2) not null,         -- signed: negative = money out
   note                      text,
   occurred_at               timestamptz not null default now(),
-  cashew_id                 text,                           -- original id, not always a uuid: repeating the import adds no duplicates
   created_at                timestamptz not null default now(),
-  unique (user_id, cashew_id),
   foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
   foreign key (user_id, category_id) references public.category (user_id, id) on delete restrict,
   foreign key (user_id, recurring_transaction_id) references public.recurring_transaction (user_id, id) on delete restrict,
@@ -116,9 +114,7 @@ create table public.transfer (
   received_amount  numeric(12,2),                           -- only when a different amount arrives, e.g. 49 out and 50 in
   note             text,
   occurred_at      timestamptz not null default now(),
-  cashew_id        text,                                    -- id of the outgoing half in Cashew
   created_at       timestamptz not null default now(),
-  unique (user_id, cashew_id),
   foreign key (user_id, from_account_id) references public.account (user_id, id) on delete restrict,
   foreign key (user_id, to_account_id)   references public.account (user_id, id) on delete restrict,
   constraint transfer_received_amount check (received_amount > 0 and received_amount <> amount),

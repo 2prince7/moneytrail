@@ -104,13 +104,11 @@ Table transaction {
   amount numeric(12,2) [not null, note: 'signed, not zero']
   note text
   occurred_at timestamptz [not null]
-  cashew_id text [note: 'original id, avoids duplicates if the import is repeated']
   created_at timestamptz [not null]
   indexes {
     (user_id, occurred_at)
     (account_id, occurred_at)
     (category_id, occurred_at)
-    (user_id, cashew_id) [unique]
   }
 }
 
@@ -123,12 +121,10 @@ Table transfer {
   received_amount numeric(12,2) [note: 'only when a different amount arrives']
   title text
   occurred_at timestamptz [not null]
-  cashew_id text [note: 'id of the outgoing half in Cashew']
   note text
   created_at timestamptz [not null]
   indexes {
     (user_id, occurred_at)
-    (user_id, cashew_id) [unique]
   }
 }
 
