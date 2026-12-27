@@ -1,6 +1,6 @@
 // The list of everything recorded, with search and filters.
-import { state, accountById, inNetWorth, categoryById, mainCategories, subcategories } from '../state.js';
-import { movements, coveredMonths, sum, balances, accountReturn, lastUpdate } from '../figures.js';
+import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
+import { movements, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
 import { esc, tone, money, signed, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
 
@@ -23,7 +23,7 @@ export function movementRow(m) {
   } else {
     const main = category?.parent_id ? categoryById(category.parent_id) : null;
     icon = m.kind === 'Rettifica' ? symbol('scale') : categoryIcon(category);
-    name = m.title || category?.name || (m.is_opening ? 'Saldo iniziale' : accountById(m.account_id)?.tracks_return ? 'Aggiornamento valore' : 'Rettifica saldo');
+    name = m.title || category?.name || (m.is_contribution ? 'Contributi versati' : m.is_opening ? 'Saldo iniziale' : accountById(m.account_id)?.tracks_return ? 'Aggiornamento valore' : 'Rettifica saldo');
     details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
     if (m.covers_months) details += ` · copre ${m.covers_months} mesi`;
     value = m.kind === 'Rettifica' ? `<span class="num dim">${signed(m.amount)}</span>` : amountOf(m.amount);
@@ -36,23 +36,29 @@ export function updateAge(account) {
   const last = lastUpdate(account.id);
   if (!last) return { text: 'Valore mai aggiornato', old: true };
   const days = Math.round((dateOf(today()) - dateOf(dayKey(last))) / 86400000);
-  // a value kept apart, such as a pension fund, is published once or twice a year
-  return { text: `Aggiornato ${days === 0 ? 'oggi' : days === 1 ? 'ieri' : `${days} giorni fa`}`, old: days > (inNetWorth(account) ? 40 : 200) };
+  // pension funds publish the value every three months
+  return { text: `Aggiornato ${days === 0 ? 'oggi' : days === 1 ? 'ieri' : `${days} giorni fa`}`, old: days > (account.indirect_deposits ? 100 : 40) };
 }
 export const ageText = account => { const { text, old } = updateAge(account); return `<span class="small ${old ? 'old' : 'dim'}">${text}</span>`; };
 
+export const gainName = account => returnKnown(account) ? 'Rendimento' : 'Crescita';
 // Where the value of an account comes from: what was put in and what was earned.
 export function returnParts(account, period) {
   const { start, deposits, flows, gain, end } = accountReturn(account.id, period);
   const part = (name, value, color = '') => `<p class="line"><span>${name}</span><span class="num ${color}">${value}</span></p>`;
-  return part('Valore iniziale', money(start)) + part('Versamenti', signed(deposits)) + (flows ? part('Entrate e uscite', signed(flows)) : '')
-    + part('Rendimento', signed(gain), tone(gain)) + (period ? part('Valore finale', money(end)) : '');
+  // a pension fund: everything put in so far, as its own statement shows it
+  const wholeStory = !period && account.indirect_deposits && account.contributions_updated_at;
+  return (wholeStory ? part('Contributi versati', money(sum([start, deposits]))) : part('Valore iniziale', money(start)) + part(account.indirect_deposits ? 'Contributi' : 'Versamenti', signed(deposits))) + (flows ? part('Entrate e uscite', signed(flows)) : '')
+    + part(gainName(account), signed(gain), returnKnown(account) ? tone(gain) : '') + (period ? part('Valore finale', money(end)) : '')
+    + (returnKnown(account) ? '' : '<p class="dim small">La crescita può comprendere nuovi contributi. Per vedere il rendimento, aggiorna il valore scrivendo anche il totale dei contributi.</p>');
 }
 
 // On top of the movements of an account that tracks its return
 const valueCard = account => `<div class="card padded value-card"><div class="heading"><h2>${esc(account.name)}</h2>${ageText(account)}</div>
     <p class="num worth">${money(balances().get(account.id))}</p><div class="parts">${returnParts(account, '')}</div>
-    <form class="inline" data-form="updateValue"><input id="new-value" inputmode="decimal" autocomplete="off" aria-label="Valore di oggi in euro" placeholder="Valore di oggi"><button class="ghost">Aggiorna valore</button></form></div>`;
+    ${account.indirect_deposits ? `<form data-form="updateValue"><div class="grid2"><label class="field">Valore di oggi<input id="new-value" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label class="field">Totale contributi<input id="new-contributions" inputmode="decimal" autocomplete="off" placeholder="Fino a oggi"></label></div><button class="ghost wide">Aggiorna valore</button></form>`
+    : '<form class="inline" data-form="updateValue"><input id="new-value" inputmode="decimal" autocomplete="off" aria-label="Valore di oggi in euro" placeholder="Valore di oggi"><button class="ghost">Aggiorna valore</button></form>'}</div>`;
 
 export function found() {
   const { search, filterAccount, filterCategory, filterMonth, filterSpread } = state.view, text = search.trim().toLowerCase();

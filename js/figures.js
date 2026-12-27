@@ -138,15 +138,18 @@ export function accountReturn(accountId, period) {
   const before = period ? balances(periodStart(period)).get(accountId) : 0;
   return {
     start: sum([before, ...adjustments.filter(t => t.is_opening).map(t => t.amount)]),
-    deposits: sum(rows(state.transfers).map(t => t.to_account_id === accountId ? received(t) : t.from_account_id === accountId ? -t.amount : 0)),
+    deposits: sum([...rows(state.transfers).map(t => t.to_account_id === accountId ? received(t) : t.from_account_id === accountId ? -t.amount : 0), ...adjustments.filter(t => t.is_contribution).map(t => t.amount)]),
     flows: sum(mine.filter(t => t.kind !== 'Rettifica').map(t => t.amount)),
-    gain: sum(adjustments.filter(t => !t.is_opening).map(t => t.amount)),
+    gain: sum(adjustments.filter(t => !t.is_opening && !t.is_contribution).map(t => t.amount)),
     end: balances(periodEnd(period)).get(accountId),
   };
 }
 // When the value was last written by hand, or null.
 export const lastUpdate = accountId => state.transactions.filter(t => t.account_id === accountId && t.kind === 'Rettifica' && happened(t))
   .reduce((last, t) => !last || Date.parse(t.occurred_at) > Date.parse(last) ? t.occurred_at : last, null);
+
+// Without the total of the contributions, part of the growth could be new contributions: it cannot be called return.
+export const returnKnown = account => !account.indirect_deposits || (!!account.contributions_updated_at && Date.parse(lastUpdate(account.id) ?? account.contributions_updated_at) <= Date.parse(account.contributions_updated_at));
 
 // What a recurring transaction is worth in an average month.
 const PER_MONTH = { Giorno: 365.25 / 12, Settimana: 365.25 / 84, Mese: 1, Anno: 1 / 12 };

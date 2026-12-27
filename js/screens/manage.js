@@ -31,6 +31,17 @@ const footer = (table, row, used) => `<div class="actions" style="justify-conten
 const checkbox = (table, name, label, on) => `<label class="check"><input type="checkbox" data-field="row" data-table="${table}" data-column="${name}" ${on ? 'checked' : ''}>${label}</label>`;
 const typeOptions = selected => options(state.accountTypes.map(t => [t.id, t.name]), selected);
 
+// Behind the (i) next to "Versamenti indiretti"
+const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionano i versamenti indiretti">i</summary><div class="small">
+  <p>Attivalo quando i soldi arrivano senza passare da un altro tuo conto. È il caso del fondo pensione, che riceve i contributi dalla busta paga.</p>
+  <p>Quando aggiorni il valore scrivi due numeri, che copi dal fondo:</p>
+  <ul><li><b>Valore di oggi:</b> quanto vale adesso.</li><li><b>Totale contributi:</b> tutto ciò che è stato versato dall'inizio, cioè la tua quota, quella dell'azienda e il TFR.</li></ul>
+  <p>L'app calcola il resto:</p>
+  <ul><li><b>Versamenti del periodo:</b> il nuovo totale meno quello precedente.</li><li><b>Rendimento:</b> il valore meno il totale dei contributi.</li></ul>
+  <p>Per esempio, con un valore di 1.050 € e 1.000 € di contributi il rendimento è +50 €.</p>
+  <p>Se non scrivi il totale, vedi solo la crescita, perché l'app non può sapere quanta parte è un nuovo versamento.</p>
+  <p>Se è spento, l'app usa i trasferimenti che registri tu.</p></div></details>`;
+
 function typeItem(t) {
   const used = state.accounts.filter(a => a.account_type_id === t.id);
   return `<li class="fold">${fold(t, `<i class="swatch" style="background:${esc(t.color)}"></i><span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
@@ -49,8 +60,9 @@ export function accountsScreen() {
         <div class="grid2">${edit('account', 'account_type_id', 'Tipo di conto', at => `<select ${at}>${typeOptions(a.account_type_id)}</select>`)}${colorChoice(a.color, column('account', 'color'))}</div>
         ${checkbox('account', 'tracks_return', 'Segui il rendimento', a.tracks_return)}
         <p class="dim small" style="margin-top:4px">Per investimenti e conti con interessi: aggiorni il valore e l'app separa i versamenti dal rendimento.</p>
+        ${a.tracks_return ? `<div class="with-info">${checkbox('account', 'indirect_deposits', 'Versamenti indiretti', a.indirect_deposits)}${INDIRECT_INFO}</div>` : ''}
         <label class="field">${a.tracks_return ? 'Valore attuale' : 'Saldo reale'}<input data-field="realBalance" inputmode="text" autocomplete="off" value="${amountText(values.get(a.id))}"></label>
-        <p class="dim small" style="margin-top:6px">${a.tracks_return ? 'Se lo cambi, la differenza viene registrata come rendimento.' : 'Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.'}</p>
+        <p class="dim small" style="margin-top:6px">${a.indirect_deposits ? 'Per indicare anche i contributi, aggiornalo da Analisi, nella sezione Patrimonio.' : a.tracks_return ? 'Se lo cambi, la differenza viene registrata come rendimento.' : 'Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.'}</p>
         ${footer('account', a, accountUsed(a.id))}</div>` : ''}</li>`).join('')}</ul>
     <h2 class="section">Tipi di conto</h2><ul class="rows">${state.accountTypes.map(typeItem).join('')}</ul>
     <form class="inline new-type" data-form="newType"><input id="new-type-name" maxlength="40" autocomplete="off" aria-label="Nuovo tipo di conto" placeholder="Nuovo tipo di conto"><button class="ghost">Aggiungi</button></form></div>

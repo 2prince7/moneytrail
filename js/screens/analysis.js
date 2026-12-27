@@ -3,7 +3,7 @@
 import { state, categoryById, inNetWorth } from '../state.js';
 import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
-import { categoryIcon, ageText, returnParts } from './movements.js';
+import { categoryIcon, ageText, returnParts, gainName } from './movements.js';
 import { accountIcon } from './home.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
@@ -148,7 +148,7 @@ function accountRows(accounts, period) {
   return `<ul class="rows bars">${accounts.map(a => {
     if (!a.tracks_return) return `<li><button data-action="showAccount" data-id="${a.id}">${accountIcon(a)}<span>${line(esc(a.name), '', balances(periodEnd(period)).get(a.id))}</span></button></li>`;
     const { gain, end } = accountReturn(a.id, period), open = state.view.openCategory === a.id;
-    return `<li><button data-action="openBar" data-id="${a.id}" aria-expanded="${open}">${accountIcon(a)}<span>${line(esc(a.name), '', end)}<span class="line small"><span class="dim">Rendimento</span><span class="num ${tone(gain)}">${signed(gain)}</span></span></span></button>
+    return `<li><button data-action="openBar" data-id="${a.id}" aria-expanded="${open}">${accountIcon(a)}<span>${line(esc(a.name), '', end)}<span class="line small"><span class="dim">${gainName(a)}</span><span class="num ${gainName(a) === 'Rendimento' ? tone(gain) : ''}">${signed(gain)}</span></span></span></button>
       ${open ? `<div class="sub parts">${returnParts(a, period)}
         <p class="line update">${ageText(a)}<button class="ghost" data-action="showAccount" data-id="${a.id}">Aggiorna valore</button></p></div>` : ''}</li>`;
   }).join('')}</ul>`;

@@ -288,6 +288,7 @@ textarea { font: inherit; }
 .value-card .heading, .heading.section { align-items: baseline; }
 .worth { font-size: 32px; margin: 2px 0 10px; }
 .value-card form { margin-top: 12px; }
+.wide { width: 100%; margin-top: 12px; }
 .old { color: var(--out); }
 .parts { font-size: 14px; }
 .parts p { padding: 4px 0; }
@@ -297,6 +298,18 @@ textarea { font: inherit; }
 .bars .parts { padding: 0 10px 12px; }
 .bars .parts button { width: auto; padding: 0 14px; border-radius: 13px; }
 .new-type { margin: 10px 0 24px; }
+
+/* An (i) at the end of a row that opens its explanation below */
+.with-info { position: relative; }
+.info summary { isolation: isolate; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; list-style: none; font-weight: 700; font-size: 15px; color: var(--accent-text); }
+.info summary::-webkit-details-marker { display: none; }
+.info summary::before { content: ""; position: absolute; width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 50%; }
+.info[open] summary::before { background: var(--tint); z-index: -1; }
+.info > div { margin-top: 8px; padding: 12px 14px; border-radius: 16px; background: var(--soft); }
+.info p + p, .info ul + p { margin-top: 8px; }
+.info ul { margin: 6px 0 0; padding-left: 18px; }
+.info b { display: inline; }
+.info li { list-style: disc; margin-top: 4px; }
 
 /* Choosing an icon or a color */
 .choice { margin-top: 5px; color: var(--ink); font-size: 16px; }

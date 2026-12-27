@@ -44,6 +44,8 @@ create table public.account (
   name           text not null check (btrim(name) <> ''),
   account_type_id  uuid not null,
   tracks_return  boolean not null default false,            -- true = adjustments are gains or losses, not corrections
+  indirect_deposits  boolean not null default false,        -- true = money arrives without a transfer, e.g. from the payroll: its total is written by hand with the value
+  contributions_updated_at  timestamptz,                    -- when that total was last written
   color          text not null default '#0f5a43' check (color ~ '^#[0-9a-f]{6}$'),
   sort_order     smallint not null default 1,
   archived_at    timestamptz,                               -- NULL = active; set = hidden when adding
@@ -107,6 +109,7 @@ create table public.transaction (
   amount                    numeric(12,2) not null,         -- signed: negative = money out
   note                      text,
   is_opening                boolean not null default false, -- first balance of an account: money already there, not a gain
+  is_contribution           boolean not null default false, -- paid in by the payroll: money put in, not a gain
   covers_months             smallint,                       -- expense paid at once for several months, e.g. 6 for an insurance
   occurred_at               timestamptz not null default now(),
   created_at                timestamptz not null default now(),
@@ -117,6 +120,7 @@ create table public.transaction (
     (kind = 'Spesa' and amount < 0) or (kind = 'Entrata' and amount > 0) or (kind = 'Rettifica' and amount <> 0)),
   constraint transaction_category check ((category_id is null) = (kind = 'Rettifica')),
   constraint transaction_opening check (not is_opening or kind = 'Rettifica'),
+  constraint transaction_contribution check (not is_contribution or (kind = 'Rettifica' and not is_opening)),
   constraint transaction_covers_months check (covers_months is null or (kind = 'Spesa' and covers_months between 2 and 120))
 );
 create index on public.transaction (user_id, occurred_at desc);

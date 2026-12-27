@@ -59,6 +59,8 @@ Table account {
   name text [not null]
   account_type_id uuid [not null]
   tracks_return boolean [not null, default: false, note: 'adjustments are gains or losses']
+  indirect_deposits boolean [not null, default: false, note: 'the total of the contributions is written by hand with the value']
+  contributions_updated_at timestamptz
   color text
   sort_order smallint [not null, default: 1]
   archived_at timestamptz [note: 'NULL = active']
@@ -113,6 +115,7 @@ Table transaction {
   title text
   amount numeric(12,2) [not null, note: 'signed, not zero']
   note text
+  is_contribution boolean [not null, default: false, note: 'only Rettifica: paid in by the payroll, not a gain']
   covers_months smallint [note: 'expense paid at once for several months: spread over them in the analysis']
   is_opening boolean [not null, default: false, note: 'only Rettifica: first balance of an account, not a gain']
   occurred_at timestamptz [not null]

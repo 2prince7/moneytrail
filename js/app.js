@@ -2,7 +2,7 @@
 // Every button has data-action="name": the name matches a function in "actions".
 import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories, accountUsed } from './state.js';
 import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, signed, toast, hideToast, runUndo, whenText } from './ui.js';
-import { balances, nextOccurrence } from './figures.js';
+import { balances, accountReturn, nextOccurrence } from './figures.js';
 import { COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
@@ -84,10 +84,22 @@ function insertCategory({ name, parent_id = null, is_income = false, color = '#0
 function adjustBalance(accountId, real) {
   const amount = Math.round((real - (balances().get(accountId) ?? 0)) * 100) / 100;
   if (!amount) return false;
-  const row = { id: newId(), account_id: accountId, category_id: null, recurring_transaction_id: null, kind: 'Rettifica', title: null, amount, note: null, is_opening: !accountUsed(accountId), occurred_at: new Date().toISOString() };
+  insertAdjustment(accountId, amount, { is_opening: !accountUsed(accountId) });
+  return true;
+}
+function insertAdjustment(accountId, amount, kind, when = new Date().toISOString()) {
+  const row = { id: newId(), account_id: accountId, category_id: null, recurring_transaction_id: null, kind: 'Rettifica', title: null, amount, note: null, is_opening: false, is_contribution: false, ...kind, occurred_at: when };
   state.transactions.unshift(row);
   db.insertRow('transaction', row);
-  return true;
+}
+// A pension fund: what the new contributions do not explain is the return.
+function updatePension(account, value, contributions) {
+  const { start, deposits } = accountReturn(account.id, ''), when = new Date().toISOString(), cents = n => Math.round(n * 100) / 100;
+  const added = cents(contributions - start - deposits), gain = cents(value - balances().get(account.id) - added);
+  if (added) insertAdjustment(account.id, added, { is_contribution: true }, when);
+  if (gain) insertAdjustment(account.id, gain, {}, when);
+  account.contributions_updated_at = when;
+  db.updateRow('account', account.id, { contributions_updated_at: when });
 }
 
 // ---------- Adding and editing ----------
@@ -309,6 +321,7 @@ const READ = { // text of the field → value of the column. undefined = not val
   is_income: text => !!text,
   in_net_worth: (text, row, input) => input.checked,
   tracks_return: (text, row, input) => input.checked,
+  indirect_deposits: (text, row, input) => input.checked,
   icon: text => text || null,
   title: text => text || null,
   name: text => text || undefined,
@@ -416,7 +429,7 @@ const forms = {
     if (nameTaken('account', {}, name)) return toast('Questo conto esiste già');
     if (balance === undefined) return toast('Controlla il saldo');
     if (!$('#new-type').value) return toast('Prima aggiungi un tipo di conto');
-    const row = { id: newId(), name, account_type_id: $('#new-type').value, tracks_return: false, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
+    const row = { id: newId(), name, account_type_id: $('#new-type').value, tracks_return: false, indirect_deposits: false, contributions_updated_at: null, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
     state.accounts.push({ ...row, archived_at: null });
     db.insertRow('account', row);
     adjustBalance(row.id, balance);
@@ -438,9 +451,16 @@ const forms = {
   updateValue() {
     const id = view().filterAccount, value = readAmount($('#new-value').value), first = !accountUsed(id);
     if (value === undefined) return toast('Scrivi un importo valido');
+    if ($('#new-contributions')?.value.trim()) {
+      const contributions = readAmount($('#new-contributions').value);
+      if (contributions === undefined) return toast('Controlla il totale dei contributi');
+      updatePension(accountById(id), value, contributions);
+      toast(`Aggiornato. Rendimento totale: ${signed(accountReturn(id, '').gain)}`);
+      return render();
+    }
     const difference = Math.round((value - balances().get(id)) * 100) / 100;
     if (!adjustBalance(id, value)) return toast('Il valore è già questo');
-    toast(first ? 'Valore iniziale salvato' : `Rendimento registrato: ${signed(difference)}`);
+    toast(first ? 'Valore iniziale salvato' : `${accountById(id).indirect_deposits ? 'Crescita registrata' : 'Rendimento registrato'}: ${signed(difference)}`);
     render();
   },
   newCategory(form) {
