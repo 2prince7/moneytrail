@@ -9,7 +9,7 @@ import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList } from './screens/movements.js';
 import { entryScreen } from './screens/entry.js';
-import { analysisScreen, movePeriod, pointAtChart } from './screens/analysis.js';
+import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
 
@@ -332,7 +332,12 @@ function editDraft(input, finished) {
 
 // The charts follow the finger or the mouse.
 for (const type of ['pointerdown', 'pointermove'])
-  document.addEventListener(type, event => { if (event.target.closest('.chart')) pointAtChart(event); });
+  document.addEventListener(type, event => {
+    const chart = event.target.closest?.('.chart');
+    clearCharts(chart);
+    if (chart) pointAtChart(event);
+  });
+document.documentElement.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') clearCharts(); });
 
 // ---------- Forms ----------
 const forms = {

@@ -2,7 +2,7 @@
 // categories (period → category → subcategory → movements), trend (12 months → one month), net worth (type of account → accounts).
 import { state, categoryById, ACCOUNT_TYPES } from '../state.js';
 import { flows, byCategory, monthlyFlows, netWorthHistory, netWorthChange, balances, periodEnd, sum, shiftMonth } from '../figures.js';
-import { $, esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
+import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon } from './movements.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
@@ -63,7 +63,7 @@ const bar = (name, x, width, top) => { const h = BOTTOM - top, r = Math.min(3, h
 
 // ---------- Trend ----------
 const trendMonths = () => monthlyFlows(state.view.trendEnd, state.view.account);
-const monthsReadout = m => `<b class="month">${monthName(m.month)}</b>: entrate ${money(m.income)}, uscite ${money(m.spent)}`;
+const monthsReadout = m => `<b class="month">${monthName(m.month)}</b><span>Entrate ${money(m.income)}</span><span>Uscite ${money(m.spent)}</span>`;
 
 function trendSection() {
   const months = trendMonths(), income = sum(months.map(m => m.income)), spent = sum(months.map(m => m.spent)), saved = sum([income, -spent]);
@@ -72,8 +72,7 @@ function trendSection() {
     <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
     ${highest ? `<div class="columns"><div class="card padded">
       <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Uscite</span></div>
-      <p class="readout" id="months-readout">${monthsReadout(months[11])}</p>
-      <div class="chart" id="months"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite di 12 mesi">${grid(axis)}
+      <div class="chart" id="months"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite di 12 mesi">${grid(axis)}
         <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
         ${months.map((m, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(m.income))}${bar('out', x + 1, width, axis.y(m.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${monthName(m.month, { month: 'narrow' })}</text>`; }).join('')}</svg></div></div>
     <ul class="rows table"><li class="dim small"><span>Mese</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
@@ -82,7 +81,7 @@ function trendSection() {
 }
 
 // ---------- Net worth ----------
-const worthReadout = (points, i) => `<b class="month">${monthName(points[i].month)}</b>: ${money(points[i].value)}${i ? ` <span class="dim">(${signed(Math.round((points[i].value - points[i - 1].value) * 100) / 100)})</span>` : ''}`;
+const worthReadout = (points, i) => `<b class="month">${monthName(points[i].month)}</b><span>${money(points[i].value)}</span>${i ? `<span>${signed(Math.round((points[i].value - points[i - 1].value) * 100) / 100)} sul mese prima</span>` : ''}`;
 const pointX = (points, i) => LEFT + 6 + (RIGHT - LEFT - 12) * i / Math.max(1, points.length - 1);
 
 function worthSection() {
@@ -123,32 +122,50 @@ function historyCard() {
   const values = points.map(p => p.value), axis = scale(Math.min(...values), Math.max(...values)), xy = points.map((p, i) => [pointX(points, i), axis.y(p.value)]);
   const every = Math.ceil(points.length / 5);
   return `<div class="card padded"><h3>Nel tempo</h3>
-    <p class="readout" id="worth-readout">${worthReadout(points, points.length - 1)}</p>
-    <div class="chart" id="worth"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio alla fine di ogni mese">${grid(axis)}
+    <div class="chart" id="worth"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio alla fine di ogni mese">${grid(axis)}
       <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/><polyline points="${xy.map(p => p.join()).join(' ')}"/>
       <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="5"/>
       ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${xy[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div></div>`;
 }
 
-// The value under the finger is written above the chart.
+function moveDot(chart, i) {
+  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('polyline').getAttribute('points').split(' ').at(i).split(',');
+  dot.setAttribute('cx', cx);
+  dot.setAttribute('cy', cy);
+}
+
+// A small label with the values follows the finger or the mouse.
 export function pointAtChart(event) {
   const chart = event.target.closest('.chart'), box = chart.getBoundingClientRect(), at = (event.clientX - box.left) / box.width * W;
   const index = (n, share) => Math.min(n - 1, Math.max(0, share));
-  let x;
+  let x, text;
   if (chart.id === 'months') {
     const slot = (RIGHT - LEFT) / 12, i = index(12, Math.floor((at - LEFT) / slot));
     x = LEFT + slot * (i + 0.5);
-    $('#months-readout').innerHTML = monthsReadout(trendMonths()[i]);
+    text = monthsReadout(trendMonths()[i]);
   } else {
     const points = netWorthHistory(), i = index(points.length, Math.round((at - LEFT - 6) / (RIGHT - LEFT - 12) * (points.length - 1)));
     x = pointX(points, i);
-    $('#worth-readout').innerHTML = worthReadout(points, i);
-    const last = chart.querySelector('circle'), [cx, cy] = chart.querySelector('polyline').getAttribute('points').split(' ')[i].split(',');
-    last.setAttribute('cx', cx);
-    last.setAttribute('cy', cy);
+    text = worthReadout(points, i);
+    moveDot(chart, i);
   }
   const cross = chart.querySelector('.cross');
   cross.setAttribute('x1', x);
   cross.setAttribute('x2', x);
   cross.setAttribute('visibility', 'visible');
+  const tip = chart.querySelector('.tip'), point = x / W * box.width;
+  tip.innerHTML = text;
+  tip.hidden = false;
+  // beside the line, on the side with more room, so it does not cover the point
+  const left = point > box.width / 2 ? point - tip.offsetWidth - 10 : point + 10;
+  tip.style.left = `${Math.max(0, Math.min(left, box.width - tip.offsetWidth))}px`;
+}
+export function clearCharts(except) {
+  for (const chart of document.querySelectorAll('.chart')) {
+    const tip = chart.querySelector('.tip');
+    if (chart === except || tip.hidden) continue;
+    tip.hidden = true;
+    chart.querySelector('.cross').setAttribute('visibility', 'hidden');
+    if (chart.id === 'worth') moveDot(chart, -1);
+  }
 }

@@ -230,7 +230,7 @@ textarea { font: inherit; }
 .chart .out { fill: var(--out); }
 .chart polyline { fill: none; stroke: var(--in); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart circle { fill: var(--in); stroke: var(--card); stroke-width: 2; }
-.readout { min-height: 22px; font-size: 14px; margin-top: 10px; }
+.tip { width: max-content; position: absolute; z-index: 1; top: 0; display: grid; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .columns .rows { margin-bottom: 14px; }
 .month { display: inline-block; }
 .month::first-letter { text-transform: uppercase; }
