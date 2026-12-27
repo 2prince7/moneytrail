@@ -18,7 +18,7 @@ export function homeScreen() {
       <div class="hero"><button class="detail" data-action="openAnalysis" data-section="worth">Dettaglio ›</button><p>Patrimonio</p><h1 class="num">${money(sum(values.values()))}</h1>
         <p class="small changes">${change(month, 'questo mese')}${change(month.slice(0, 4), 'quest\'anno')}</p>
         ${types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${name}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</div>
-      <div class="card padded this-month"><h2 class="month">${formatDate(today(), { month: 'long' })}</h2>
+      <div class="card padded this-month"><h2 class="month">${formatDate(today(), { month: 'long', year: 'numeric' })}</h2>
         <div class="flows">${flow('Entrata', 'Entrate', income, 'plus')}${flow('Spesa', 'Uscite', spent, 'minus')}<button data-action="openAnalysis" data-section="trend">Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></button></div></div>
       ${due.length ? `<div class="full"><h2 class="section">Da confermare</h2>${due.map(r => {
         const category = categoryById(r.category_id);
