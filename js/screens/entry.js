@@ -23,7 +23,7 @@ export function entryScreen() {
   const { draft: d, back } = state.view, titles = [...new Set(state.transactions.map(t => t.title).filter(Boolean))].slice(0, 300);
   const field = (name, label, content) => `<label class="field">${label}${content}</label>`;
   const adjustment = d.type === 'Rettifica', transfer = d.type === 'Trasferimento';
-  return `<form class="pad" data-form="entry"><button type="button" class="back" data-action="go" data-id="${back}">‹ Annulla</button>
+  return `<form class="pad narrow" data-form="entry"><button type="button" class="back" data-action="go" data-id="${back}">‹ Annulla</button>
     ${d.id ? `<h1>${adjustment ? 'Rettifica saldo' : transfer ? 'Trasferimento' : d.type}</h1>` : ''}
     ${adjustment || (d.id && transfer) ? '' : segments('chooseType', d.id ? TYPES.slice(0, 2) : TYPES, d.type)}
     <div class="amount"><input id="amount" data-draft="amount" inputmode="${adjustment ? 'text' : 'decimal'}" autocomplete="off" aria-label="Importo in euro" placeholder="0" value="${esc(d.amount)}"><span>€</span></div>

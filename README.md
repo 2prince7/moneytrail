@@ -1,6 +1,6 @@
 # Moneytrail
 
-Personal web app to record income, spending and transfers and to analyze them, used on the iPhone from the Home Screen.
+Personal web app to record income, spending and transfers and to analyze them, used on the iPhone from the Home Screen and on the computer. The layout follows the width of the window: from 1000 px up it has a side menu and columns (end of `css/style.css`).
 
 Plain HTML, CSS and JavaScript, with no framework and no build step: the files in this repository are the ones that go online.
 

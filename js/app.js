@@ -14,6 +14,7 @@ import { settingsScreen } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
 
 const view = () => state.view;
+const DESKTOP = matchMedia('(min-width: 1000px)'); // same width as in css/style.css
 
 // ---------- Rendering ----------
 const SCREENS = { home: homeScreen, movements: movementsScreen, entry: entryScreen, analysis: analysisScreen, settings: settingsScreen, accounts: accountsScreen, categories: categoriesScreen, recurring: recurringScreen };
@@ -26,10 +27,11 @@ function render() {
   $('#screen').innerHTML = !state.signedIn ? loginScreen() : SCREENS[screen]();
   $('#screen').scrollTop = scroll;
   lastPlace = screen;
-  $('#tabs').hidden = !state.signedIn || screen === 'entry';
+  $('#tabs').hidden = !state.signedIn;
+  $('#tabs').classList.toggle('while-adding', screen === 'entry'); // hidden on the phone, to leave room for the form
   const current = INSIDE_SETTINGS.includes(screen) ? 'settings' : screen;
-  $('#tabs').innerHTML = TABS.map(([id, label, icon]) => id === 'add'
-    ? '<button class="add" data-action="add" aria-label="Aggiungi un movimento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
+  $('#tabs').innerHTML = '<p class="brand"><img src="icons/icon-192.png" alt="">Moneytrail</p>' + TABS.map(([id, label, icon]) => id === 'add'
+    ? '<button class="add" data-action="add" aria-label="Aggiungi un movimento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Aggiungi</span></button>'
     : `<button data-action="go" data-id="${id}" ${id === current ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}</button>`).join('');
   $('#splash').hidden = true;
 }
@@ -159,7 +161,7 @@ const actions = {
   chooseTheme({ id }) { window.theme.choose(id); },
 
   // Movements
-  add() { Object.assign(view(), { back: view().screen === 'entry' ? 'home' : view().screen, screen: 'entry', draft: emptyDraft() }); },
+  add() { Object.assign(view(), { back: view().screen === 'entry' ? 'home' : view().screen, screen: 'entry', draft: emptyDraft() }); if (DESKTOP.matches) setTimeout(() => $('#amount')?.focus()); },
   edit({ id }) {
     const transfer = openRow('transfer', id), row = transfer ?? openRow('transaction', id);
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });

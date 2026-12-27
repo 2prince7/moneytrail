@@ -18,14 +18,14 @@ export function analysisScreen() {
   const now = today().slice(0, 7), latest = view.period === 'month' ? view.at >= now : view.at.slice(0, 4) >= now.slice(0, 4);
   const title = view.period === 'month' ? monthName(view.at) : period;
   return `<div class="pad"><h1>Analisi</h1>
-    ${segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], view.period)}
+    <div class="controls">${segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], view.period)}
     ${view.period === 'all' ? '' : `<div class="period"><button data-action="movePeriod" data-step="-1" aria-label="Periodo precedente">‹</button><h2>${title}</h2><button data-action="movePeriod" data-step="1" aria-label="Periodo successivo" ${latest ? 'disabled' : ''}>›</button></div>`}
     <div class="flows"><p>Entrate<span class="num">${moneyShort(income)}</span></p><p>Spese<span class="num">${moneyShort(spent)}</span></p><p>Risparmio<span class="num">${moneyShort(saved)}</span></p></div>
-    <label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], view.account)}</select></label>
-    ${segments('chooseFlow', [['Spesa', 'Spese'], ['Entrata', 'Entrate']], view.flow)}
-    ${categoryBars(period)}
-    ${monthsCard()}
-    ${netWorthCard()}</div>`;
+    <label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], view.account)}</select></label></div>
+    <div class="columns"><div>${segments('chooseFlow', [['Spesa', 'Spese'], ['Entrata', 'Entrate']], view.flow)}
+    ${categoryBars(period)}</div>
+    <div>${monthsCard()}
+    ${netWorthCard()}</div></div></div>`;
 }
 
 function categoryBars(period) {

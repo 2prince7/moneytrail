@@ -18,17 +18,17 @@ const footer = (table, row, used) => `<div class="actions" style="justify-conten
 
 export function accountsScreen() {
   const values = balances();
-  return page('Conti', `<ul class="rows" style="margin:16px 0 24px">${[...state.accounts].sort(byArchived).map(a => `<li class="fold">
+  return page('Conti', `<div class="columns"><ul class="rows" style="margin:16px 0 24px">${[...state.accounts].sort(byArchived).map(a => `<li class="fold">
       ${fold(a, `<span class="icon emoji" style="--group:${esc(a.color)}" aria-hidden="true">${esc([...a.name][0].toUpperCase())}</span><span class="${a.archived_at ? 'dim' : ''}"><b>${esc(a.name)}</b><span class="dim small">${a.account_group}${a.archived_at ? ' · Archiviato' : ''} · ${money(values.get(a.id))}</span></span>`)}
       ${state.view.openId === a.id ? `<div>${edit('account', 'name', 'Nome', text(a.name, 'maxlength="60"'))}
         <div class="grid2">${edit('account', 'account_group', 'Gruppo', at => `<select ${at}>${options(GROUPS.map(g => [g, g]), a.account_group)}</select>`)}${edit('account', 'color', 'Colore', text(a.color, 'type="color"'))}</div>
         <label class="field">Saldo reale<input data-field="realBalance" inputmode="text" autocomplete="off" value="${amountText(values.get(a.id))}"></label>
         <p class="dim small" style="margin-top:6px">Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.</p>
         ${footer('account', a, accountUsed(a.id))}</div>` : ''}</li>`).join('')}</ul>
-    <h2 class="section">Nuovo conto</h2>
+    <div class="aside"><h2 class="section">Nuovo conto</h2>
     <form class="card padded" data-form="newAccount"><label class="field" style="margin-top:0">Nome<input id="new-name" maxlength="60" autocomplete="off"></label>
       <div class="grid2"><label class="field">Gruppo<select id="new-group">${options(GROUPS.map(g => [g, g]))}</select></label><label class="field">Saldo di oggi<input id="new-balance" inputmode="text" autocomplete="off" placeholder="0"></label></div>
-      <button class="main" style="margin-top:16px">Aggiungi conto</button></form>`);
+      <button class="main" style="margin-top:16px">Aggiungi conto</button></form></div></div>`);
 }
 
 function categoryItem(c) {
@@ -45,12 +45,12 @@ function categoryItem(c) {
 
 export function categoriesScreen() {
   const list = [...mainCategories()].sort(byArchived), section = (title, rows) => rows.length ? `<h2 class="section">${title}</h2><ul class="rows" style="margin-bottom:18px">${rows.map(categoryItem).join('')}</ul>` : '';
-  return page('Categorie', `<div style="height:8px"></div>${section('Spese', list.filter(c => !c.is_income))}${section('Entrate', list.filter(c => c.is_income))}
-    <h2 class="section">Nuova categoria</h2>
+  return page('Categorie', `<div style="height:8px"></div><div class="columns"><div>${section('Spese', list.filter(c => !c.is_income))}${section('Entrate', list.filter(c => c.is_income))}</div>
+    <div class="aside"><h2 class="section">Nuova categoria</h2>
     <form class="card padded" data-form="newCategory"><label class="field" style="margin-top:0">Nome<input id="new-name" maxlength="60" autocomplete="off"></label>
       <div class="grid2"><label class="field">Icona (emoji)<input id="new-icon" maxlength="8" autocomplete="off" placeholder="🐶"></label><label class="field">Colore<input id="new-color" type="color" value="#0f5a43"></label></div>
       <label class="field">Si usa per<select id="new-income">${options([['', 'Spese'], ['1', 'Entrate']])}</select></label>
-      <button class="main" style="margin-top:16px">Aggiungi categoria</button></form>`);
+      <button class="main" style="margin-top:16px">Aggiungi categoria</button></form></div></div>`);
 }
 
 export const describeRecurrence = r => { const [one, many] = UNITS.find(([id]) => id === r.unit); return r.every === 1 ? `Ogni ${one.toLowerCase()}` : `Ogni ${r.every} ${many}`; };

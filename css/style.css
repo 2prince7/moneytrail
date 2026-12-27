@@ -120,7 +120,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 /* ---------- Forms ---------- */
 .field { display: block; margin-top: 12px; font-size: 14px; color: var(--dim); }
 .field input, .field select { margin-top: 5px; color: var(--ink); }
-#screen > .pad > .field > input, #screen > .pad > .field > select, #screen > .pad > .grid2 > .field > * { background-color: var(--card); box-shadow: var(--shadow); }
+#screen > .pad > .field > *, #screen > .pad > .grid2 > .field > *, .filters .field > *, .controls .field > * { background-color: var(--card); box-shadow: var(--shadow); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .apart { margin-top: 28px; text-align: center; }
@@ -227,3 +227,66 @@ input[type=color] { padding: 6px; }
 .readout { min-height: 22px; font-size: 14px; margin-top: 10px; }
 .month::first-letter { text-transform: uppercase; }
 .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+#movement-list { margin-top: 8px; }
+.brand, #tabs .add span { display: none; }
+
+/* ---------- Phone only ---------- */
+@media (max-width: 999.98px) {
+  .while-adding { display: none !important; }
+  .latest > :nth-child(n+6) { display: none; }
+}
+
+/* ---------- Computer ----------
+   Chosen by the width of the window: menu on the left, content in columns.
+   js/app.js uses the same width. */
+@media (min-width: 1000px) {
+  #app { max-width: none; flex-direction: row; }
+  #screen > * { max-width: 1160px; margin-left: auto; margin-right: auto; }
+  #screen > .pad { padding: 28px 40px 48px; }
+  #screen > .narrow { max-width: 720px; }
+  #screen > .hero { width: calc(100% - 80px); max-width: 1080px; margin-top: 36px; padding: 28px; }
+  #screen > .hero + .pad { padding-top: 20px; }
+
+  #tabs { order: -1; flex: none; width: 236px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 24px 16px; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 20px; font-size: 21px; font-weight: 750; letter-spacing: -.01em; }
+  .brand img { width: 38px; height: 38px; border-radius: 10px; }
+  #tabs button { flex: none; display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 0 14px; font-size: 16px; }
+  #tabs [aria-current=page] { background: var(--tint); }
+  #tabs .add { order: 0; width: auto; height: 50px; justify-self: auto; justify-content: center; gap: 8px; margin-bottom: 12px; border-radius: 16px; }
+  #tabs .add span { display: inline; }
+  #tabs .add svg { width: 22px; height: 22px; }
+  #tabs > :not(.brand, .add) { order: 1; }
+
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+  .columns.side { grid-template-columns: 280px 1fr; }
+  .columns .full { grid-column: 1 / -1; }
+  .columns .heading { margin-top: 0; }
+  .columns .heading .link { min-height: 0; }
+  .filters, .aside { position: sticky; top: 28px; }
+  .filters .grid2 { grid-template-columns: 1fr; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; align-items: end; margin-top: 16px; }
+  .controls .segments, .controls .field { margin: 0; }
+  .controls .field { grid-column: 3; grid-row: 1; }
+  .controls .flows { grid-column: 1 / -1; margin: 18px 0 6px; gap: 14px; }
+  .controls .flows p { padding: 16px; font-size: 14px; }
+  .controls .flows .num { font-size: 24px; }
+
+  .pick { grid-template-columns: repeat(6, 1fr); }
+  .narrow > .grid2:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+  .tiles { grid-template-columns: repeat(3, 1fr); }
+  .tile:last-child:nth-child(odd) { grid-column: auto; }
+  #toast { left: calc(50% + 118px); right: auto; bottom: 28px; transform: translateX(-50%); width: 420px; }
+
+  .login { flex-direction: row; }
+  #screen > .login { max-width: none; }
+  .login .hero { margin: 20px 0 20px 20px; padding: 40px; }
+  .login .pad { flex: none; width: 440px; padding: 40px; align-self: center; }
+}
+@media (min-width: 1250px) { .chart text { font-size: 9.5px; } }
+@media (hover: hover) {
+  .rows > li:not(.fold):has(> button):hover, .fold > button:hover, .sub button:hover, #tabs button:not(.add, [aria-current=page]):hover { background: var(--soft); }
+  .main:hover, #tabs .add:hover { filter: brightness(1.12); }
+  .tile:hover, .pick button:hover, .chips button:hover { background: var(--soft); }
+}

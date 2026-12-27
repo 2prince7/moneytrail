@@ -54,12 +54,13 @@ export function movementsScreen() {
   const { view } = state;
   const months = [...new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)))].map(m => [m, formatDate(m + '-01', { month: 'long', year: 'numeric' })]);
   const categories = mainCategories().flatMap(c => [[c.id, c.name], ...subcategories(c.id).map(s => [s.id, `– ${s.name}`])]);
-  return `<div class="pad"><h1>Movimenti</h1>
+  return `<div class="pad"><h1>Movimenti</h1><div class="columns side">
+    <div class="filters">
     <label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
     <div class="grid2">
       <label class="field">Mese<select data-field="filter" data-column="filterMonth">${options([['', 'Tutti'], ...months], view.filterMonth)}</select></label>
       <label class="field">Conto<select data-field="filter" data-column="filterAccount">${options([['', 'Tutti'], ...state.accounts.map(a => [a.id, a.name])], view.filterAccount)}</select></label>
     </div>
-    <label class="field">Categoria<select data-field="filter" data-column="filterCategory">${options([['', 'Tutte'], ['transfers', 'Solo trasferimenti'], ...categories], view.filterCategory)}</select></label>
-    <div id="movement-list" style="margin-top:8px">${movementList()}</div></div>`;
+    <label class="field">Categoria<select data-field="filter" data-column="filterCategory">${options([['', 'Tutte'], ['transfers', 'Solo trasferimenti'], ...categories], view.filterCategory)}</select></label></div>
+    <div id="movement-list">${movementList()}</div></div></div>`;
 }
