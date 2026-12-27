@@ -15,7 +15,6 @@
 --  1. ENUMS — fixed lists, values in Italian
 -- =====================================================================
 
-create type public.account_group as enum ('Liquido', 'Emergenza', 'Investito');
 create type public.transaction_kind as enum ('Spesa', 'Entrata', 'Rettifica');
 create type public.recurrence_unit as enum ('Giorno', 'Settimana', 'Mese', 'Anno');
 
@@ -26,18 +25,34 @@ create type public.recurrence_unit as enum ('Giorno', 'Settimana', 'Mese', 'Anno
 --  something that belongs to another user.
 -- =====================================================================
 
+-- What an account is for: cash, reserve, investments and so on. Edited by the user.
+create table public.account_type (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name          text not null check (btrim(name) <> ''),
+  color         text not null default '#3fa58a' check (color ~ '^#[0-9a-f]{6}$'),
+  in_net_worth  boolean not null default true,              -- false = kept apart, e.g. a pension fund
+  sort_order    smallint not null default 1,
+  created_at    timestamptz not null default now(),
+  unique (user_id, name),
+  unique (user_id, id)
+);
+
 create table public.account (
   id             uuid primary key default gen_random_uuid(),
   user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name           text not null check (btrim(name) <> ''),
-  account_group  public.account_group not null default 'Liquido',
+  account_type_id  uuid not null,
+  tracks_return  boolean not null default false,            -- true = adjustments are gains or losses, not corrections
   color          text not null default '#0f5a43' check (color ~ '^#[0-9a-f]{6}$'),
   sort_order     smallint not null default 1,
   archived_at    timestamptz,                               -- NULL = active; set = hidden when adding
   created_at     timestamptz not null default now(),
   unique (user_id, name),
-  unique (user_id, id)
+  unique (user_id, id),
+  foreign key (user_id, account_type_id) references public.account_type (user_id, id) on delete restrict
 );
+create index on public.account (user_id, account_type_id);
 
 -- Categories and subcategories. One level only: checked by the trigger below.
 create table public.category (
@@ -89,6 +104,7 @@ create table public.transaction (
   title                     text,
   amount                    numeric(12,2) not null,         -- signed: negative = money out
   note                      text,
+  is_opening                boolean not null default false, -- first balance of an account: money already there, not a gain
   occurred_at               timestamptz not null default now(),
   created_at                timestamptz not null default now(),
   foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
@@ -96,7 +112,8 @@ create table public.transaction (
   foreign key (user_id, recurring_transaction_id) references public.recurring_transaction (user_id, id) on delete restrict,
   constraint transaction_sign check (
     (kind = 'Spesa' and amount < 0) or (kind = 'Entrata' and amount > 0) or (kind = 'Rettifica' and amount <> 0)),
-  constraint transaction_category check ((category_id is null) = (kind = 'Rettifica'))
+  constraint transaction_category check ((category_id is null) = (kind = 'Rettifica')),
+  constraint transaction_opening check (not is_opening or kind = 'Rettifica')
 );
 create index on public.transaction (user_id, occurred_at desc);
 create index on public.transaction (user_id, account_id);
@@ -155,7 +172,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['account', 'category', 'recurring_transaction', 'transaction', 'transfer'] loop
+  foreach t in array array['account_type', 'account', 'category', 'recurring_transaction', 'transaction', 'transfer'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format(
       'create policy owner_only on public.%I for all to authenticated '
@@ -212,7 +229,7 @@ $$;
 
 -- ---------------------------------------------------------------------
 --  create_starting_data()
---  First login of a new user: one account and the basic categories.
+--  First login of a new user: the types of account, one account and the basic categories.
 --  Does nothing if the user already has categories.
 -- ---------------------------------------------------------------------
 create function public.create_starting_data()
@@ -222,7 +239,13 @@ set search_path = ''
 as $$
 begin
   if exists (select 1 from public.category) or exists (select 1 from public.account) then return; end if;
-  insert into public.account (name) values ('Contanti');
+  insert into public.account_type (name, color, in_net_worth, sort_order) values
+    ('Liquidità',    '#3fa58a', true,  1),
+    ('Riserva',      '#c7943a', true,  2),
+    ('Investimenti', '#8a6bb0', true,  3),
+    ('Previdenza',   '#4a68a8', false, 4);
+  insert into public.account (name, account_type_id)
+    select 'Contanti', id from public.account_type where name = 'Liquidità';
   insert into public.category (name, icon, color, is_income, sort_order) values
     ('Spesa',         'shopping-cart', '#6f9a5f', false, 1),
     ('Ristoranti',    'utensils',      '#c4623f', false, 2),

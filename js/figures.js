@@ -1,5 +1,5 @@
 // Every calculation on the money: balances, net worth, totals by period and category.
-import { state, categoryById } from './state.js';
+import { state, categoryById, accountById, inNetWorth } from './state.js';
 import { dayKey, dateOf } from './ui.js';
 
 const cents = value => Math.round(value * 100);
@@ -19,6 +19,8 @@ export function balances(until = Infinity) {
   for (const [id, value] of totals) totals.set(id, value / 100);
   return totals;
 }
+// Everything the user owns, without the accounts kept apart.
+export const netWorth = until => { const values = balances(until); return sum(state.accounts.filter(inNetWorth).map(a => values.get(a.id))); };
 export const sum = values => [...values].reduce((total, value) => total + cents(value), 0) / 100;
 
 // Transactions and transfers together, the latest first.
@@ -35,7 +37,8 @@ export function shiftMonth(month, step) {
   return dayKey(d).slice(0, 7);
 }
 
-const relevant = account => state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (!account || t.account_id === account));
+// Without a chosen account, those kept apart from the net worth do not count here either.
+const relevant = account => state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t) && (account ? t.account_id === account : inNetWorth(accountById(t.account_id))));
 
 function totals(rows) {
   const income = sum(rows.filter(t => t.kind === 'Entrata').map(t => t.amount));
@@ -77,14 +80,18 @@ export function flowSteps(period, account) {
 
 // Net worth at the end of every month, from the first movement to today.
 export function netWorthHistory() {
-  const rows = [...state.transactions, ...state.transfers].filter(happened);
+  // how much each movement changes the net worth, in cents. A transfer changes it only if a different amount arrives or one account is kept apart.
+  const counts = id => inNetWorth(accountById(id));
+  const rows = [...state.transactions.filter(t => counts(t.account_id)).map(t => [t, cents(t.amount)]),
+    ...state.transfers.map(t => [t, (counts(t.to_account_id) ? cents(received(t)) : 0) - (counts(t.from_account_id) ? cents(t.amount) : 0)])].filter(([row, value]) => value && happened(row));
   if (!rows.length) return [];
   const now = dayKey(Date.now()).slice(0, 7), changes = new Map();
   let first = now;
-  for (const row of rows) { const month = dayKey(row.occurred_at).slice(0, 7); if (month < first) first = month; }
-  const add = (row, value) => { const month = dayKey(row.occurred_at).slice(0, 7); changes.set(month, (changes.get(month) ?? 0) + value); };
-  for (const t of state.transactions) if (happened(t)) add(t, cents(t.amount));
-  for (const t of state.transfers) if (happened(t)) add(t, cents(received(t)) - cents(t.amount)); // zero, unless a different amount arrived
+  for (const [row, value] of rows) {
+    const month = dayKey(row.occurred_at).slice(0, 7);
+    if (month < first) first = month;
+    changes.set(month, (changes.get(month) ?? 0) + value);
+  }
   const points = [];
   let total = 0;
   for (let month = first; month <= now; month = shiftMonth(month, 1)) {
@@ -94,6 +101,7 @@ export function netWorthHistory() {
   return points;
 }
 
+const periodStart = period => +dateOf(period.length === 4 ? `${period}-01-01` : `${period}-01`);
 // First moment after a period
 export function periodEnd(period) {
   if (!period) return Infinity;
@@ -102,11 +110,28 @@ export function periodEnd(period) {
 }
 // How the net worth changed in a period. For everything, it starts from the end of the first month.
 export function netWorthChange(period) {
-  const total = until => sum(balances(until).values());
-  const start = period ? total(+dateOf(period.length === 4 ? `${period}-01-01` : `${period}-01`)) : netWorthHistory()[0]?.value ?? 0;
-  const end = total(periodEnd(period)), change = sum([end, -start]);
+  const start = period ? netWorth(periodStart(period)) : netWorthHistory()[0]?.value ?? 0;
+  const end = netWorth(periodEnd(period)), change = sum([end, -start]);
   return { start, end, change, ratio: Math.abs(start) >= 0.01 ? change / Math.abs(start) : null };
 }
+
+// ---------- Return ----------
+// Splits what happened to an account in a period: start + deposits + flows + gain = end.
+export function accountReturn(accountId, period) {
+  const rows = list => list.filter(row => happened(row) && inPeriod(row, period));
+  const mine = rows(state.transactions).filter(t => t.account_id === accountId), adjustments = mine.filter(t => t.kind === 'Rettifica');
+  const before = period ? balances(periodStart(period)).get(accountId) : 0;
+  return {
+    start: sum([before, ...adjustments.filter(t => t.is_opening).map(t => t.amount)]),
+    deposits: sum(rows(state.transfers).map(t => t.to_account_id === accountId ? received(t) : t.from_account_id === accountId ? -t.amount : 0)),
+    flows: sum(mine.filter(t => t.kind !== 'Rettifica').map(t => t.amount)),
+    gain: sum(adjustments.filter(t => !t.is_opening).map(t => t.amount)),
+    end: balances(periodEnd(period)).get(accountId),
+  };
+}
+// When the value was last written by hand, or null.
+export const lastUpdate = accountId => state.transactions.filter(t => t.account_id === accountId && t.kind === 'Rettifica' && happened(t))
+  .reduce((last, t) => !last || Date.parse(t.occurred_at) > Date.parse(last) ? t.occurred_at : last, null);
 
 // What a recurring transaction is worth in an average month.
 const PER_MONTH = { Giorno: 365.25 / 12, Settimana: 365.25 / 84, Mese: 1, Anno: 1 / 12 };

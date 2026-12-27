@@ -26,16 +26,10 @@ Project moneytrail {
   database_type: 'PostgreSQL'
 }
 
-Enum account_group {
-  Liquido
-  Emergenza
-  Investito
-}
-
 Enum transaction_kind {
   Spesa
   Entrata
-  Rettifica [note: 'balance correction: changes net worth, excluded from analysis']
+  Rettifica [note: 'balance correction, or gain/loss when the account tracks its return: changes net worth, excluded from analysis']
 }
 
 Enum recurrence_unit {
@@ -45,11 +39,26 @@ Enum recurrence_unit {
   Anno
 }
 
+Table account_type {
+  id uuid [pk]
+  user_id uuid [not null]
+  name text [not null]
+  color text [not null]
+  in_net_worth boolean [not null, default: true, note: 'false = kept apart, e.g. a pension fund']
+  sort_order smallint [not null, default: 1]
+  created_at timestamptz [not null]
+  indexes {
+    (user_id, name) [unique]
+    (user_id, id) [unique]
+  }
+}
+
 Table account {
   id uuid [pk]
   user_id uuid [not null]
   name text [not null]
-  account_group account_group [not null, default: 'Liquido', note: 'split shown in net worth']
+  account_type_id uuid [not null]
+  tracks_return boolean [not null, default: false, note: 'adjustments are gains or losses']
   color text
   sort_order smallint [not null, default: 1]
   archived_at timestamptz [note: 'NULL = active']
@@ -103,6 +112,7 @@ Table transaction {
   title text
   amount numeric(12,2) [not null, note: 'signed, not zero']
   note text
+  is_opening boolean [not null, default: false, note: 'only Rettifica: first balance of an account, not a gain']
   occurred_at timestamptz [not null]
   created_at timestamptz [not null]
   indexes {
@@ -128,6 +138,7 @@ Table transfer {
   }
 }
 
+Ref: account.(user_id, account_type_id) > account_type.(user_id, id) [delete: restrict]
 Ref: category.(user_id, parent_id) > category.(user_id, id) [delete: restrict]
 Ref: recurring_transaction.(user_id, account_id) > account.(user_id, id) [delete: restrict]
 Ref: recurring_transaction.(user_id, category_id) > category.(user_id, id) [delete: restrict]

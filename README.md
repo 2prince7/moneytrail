@@ -41,6 +41,8 @@ and open `http://localhost:8000`. It works on the real data: every change is sav
 
 - Amounts are signed: negative is money out. The balance of an account is the sum of its transactions and transfers.
 - A transfer is one row and never counts as spending. If a different amount arrives (`received_amount`), the difference changes the net worth only.
+- An account belongs to a type (`account_type`). Accounts of a type with `in_net_worth` off, such as a pension fund, stay out of the Home, the net worth and the general analysis.
+- On an account with `tracks_return` on, an adjustment is a gain or a loss: value = opening balance + transfers + income − expenses + return. The adjustment with `is_opening` is the opening balance.
 - Every row belongs to a user, and each user sees only their own.
 
 The code only contains the Supabase publishable key. Data is protected by the login and by the RLS rules. The `secret` key and the database password must never be added here, nor any exported CSV.

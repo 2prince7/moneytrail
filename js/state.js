@@ -2,8 +2,6 @@
 import { today } from './ui.js';
 
 // value in the database → name on screen
-export const ACCOUNT_TYPES = [['Liquido', 'Liquidità'], ['Emergenza', 'Riserva'], ['Investito', 'Investimenti']];
-export const accountTypeName = id => ACCOUNT_TYPES.find(([type]) => type === id)[1];
 export const KIND_NAMES = { Spesa: 'Uscita', Entrata: 'Entrata', Trasferimento: 'Trasferimento', Rettifica: 'Rettifica' };
 export const UNITS = [['Giorno', 'giorni'], ['Settimana', 'settimane'], ['Mese', 'mesi'], ['Anno', 'anni']];
 
@@ -20,9 +18,11 @@ const emptyView = () => ({
   flow: 'Spesa', account: '', openCategory: null,
 });
 
-export const state = { signedIn: false, userId: null, email: '', userName: '', accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
+export const state = { signedIn: false, userId: null, email: '', userName: '', accountTypes: [], accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
 export const resetView = () => { state.view = emptyView(); };
 
+export const typeOf = account => state.accountTypes.find(t => t.id === account?.account_type_id);
+export const inNetWorth = account => typeOf(account)?.in_net_worth ?? true; // a pension fund, for example, is kept apart
 export const accountById = id => state.accounts.find(a => a.id === id);
 export const categoryById = id => state.categories.find(c => c.id === id);
 export const mainCategories = () => state.categories.filter(c => !c.parent_id);

@@ -1,8 +1,9 @@
 // Entry point: draws the current screen and reacts to taps and edits.
 // Every button has data-action="name": the name matches a function in "actions".
-import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories } from './state.js';
-import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, toast, hideToast, runUndo, whenText } from './ui.js';
+import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories, accountUsed } from './state.js';
+import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, signed, toast, hideToast, runUndo, whenText } from './ui.js';
 import { balances, nextOccurrence } from './figures.js';
+import { COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
 import { loginScreen, login } from './screens/login.js';
@@ -64,7 +65,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 
 // ---------- Rows ----------
 const newId = () => crypto.randomUUID();
-const LISTS = { account: 'accounts', category: 'categories', recurring_transaction: 'recurring', transaction: 'transactions', transfer: 'transfers' };
+const LISTS = { account_type: 'accountTypes', account: 'accounts', category: 'categories', recurring_transaction: 'recurring', transaction: 'transactions', transfer: 'transfers' };
 const rowsOf = table => state[LISTS[table]];
 const openRow = (table, id = view().openId) => rowsOf(table).find(row => row.id === id);
 const reload = () => start(false);
@@ -83,7 +84,7 @@ function insertCategory({ name, parent_id = null, is_income = false, color = '#0
 function adjustBalance(accountId, real) {
   const amount = Math.round((real - (balances().get(accountId) ?? 0)) * 100) / 100;
   if (!amount) return false;
-  const row = { id: newId(), account_id: accountId, category_id: null, recurring_transaction_id: null, kind: 'Rettifica', title: null, amount, note: null, occurred_at: new Date().toISOString() };
+  const row = { id: newId(), account_id: accountId, category_id: null, recurring_transaction_id: null, kind: 'Rettifica', title: null, amount, note: null, is_opening: !accountUsed(accountId), occurred_at: new Date().toISOString() };
   state.transactions.unshift(row);
   db.insertRow('transaction', row);
   return true;
@@ -300,6 +301,8 @@ const READ = { // text of the field → value of the column. undefined = not val
   every: text => /^[1-9]\d?$/.test(text) ? +text : undefined,
   next_date: text => text || undefined,
   is_income: text => !!text,
+  in_net_worth: (text, row, input) => input.checked,
+  tracks_return: (text, row, input) => input.checked,
   icon: text => text || null,
   title: text => text || null,
   name: text => text || undefined,
@@ -319,7 +322,7 @@ const fields = {
   },
   analysisAccount(input) { view().account = input.value; render(); },
   row(input) {
-    const { table, column } = input.dataset, row = openRow(table), text = input.value.trim(), value = READ[column] ? READ[column](text, row) : text;
+    const { table, column } = input.dataset, row = openRow(table), text = input.value.trim(), value = READ[column] ? READ[column](text, row, input) : text;
     if (value === undefined) { toast('Valore non valido'); return render(); }
     if (column === 'name' && nameTaken(table, row, value)) { toast('Questo nome esiste già'); return render(); }
     const changes = { [column]: value };
@@ -405,11 +408,32 @@ const forms = {
     if (!name) return toast('Scrivi il nome del conto');
     if (nameTaken('account', {}, name)) return toast('Questo conto esiste già');
     if (balance === undefined) return toast('Controlla il saldo');
-    const row = { id: newId(), name, account_group: $('#new-type').value, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
+    if (!$('#new-type').value) return toast('Prima aggiungi un tipo di conto');
+    const row = { id: newId(), name, account_type_id: $('#new-type').value, tracks_return: false, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
     state.accounts.push({ ...row, archived_at: null });
     db.insertRow('account', row);
     adjustBalance(row.id, balance);
     toast(`${name} aggiunto`);
+    render();
+  },
+  newType() {
+    const name = $('#new-type-name').value.trim();
+    if (!name) return toast('Scrivi il nome del tipo di conto');
+    if (nameTaken('account_type', {}, name)) return toast('Questo tipo esiste già');
+    const color = COLORS.map(([code]) => code).find(code => !state.accountTypes.some(t => t.color === code)) ?? COLORS[0][0];
+    const row = { id: newId(), name, color, in_net_worth: true, sort_order: Math.max(0, ...state.accountTypes.map(t => t.sort_order)) + 1 };
+    state.accountTypes.push(row);
+    db.insertRow('account_type', { ...row });
+    toast(`${name} aggiunto`);
+    render();
+  },
+  // The value seen today at the bank or on the statement: what deposits do not explain is the return.
+  updateValue() {
+    const id = view().filterAccount, value = readAmount($('#new-value').value), first = !accountUsed(id);
+    if (value === undefined) return toast('Scrivi un importo valido');
+    const difference = Math.round((value - balances().get(id)) * 100) / 100;
+    if (!adjustBalance(id, value)) return toast('Il valore è già questo');
+    toast(first ? 'Valore iniziale salvato' : `Rendimento registrato: ${signed(difference)}`);
     render();
   },
   newCategory(form) {
@@ -435,8 +459,8 @@ document.addEventListener('submit', event => {
 
 // ---------- Startup ----------
 const cacheData = () => {
-  const { userId, accounts, categories, recurring, transactions, transfers } = state;
-  storage.writeCache({ userId, accounts, categories, recurring, transactions, transfers });
+  const { userId, accountTypes, accounts, categories, recurring, transactions, transfers } = state;
+  storage.writeCache({ userId, accountTypes, accounts, categories, recurring, transactions, transfers });
 };
 db.onAllSaved(() => { if (!pending) cacheData(); });
 
@@ -444,7 +468,7 @@ const failAfter = ms => new Promise((_, fail) => setTimeout(fail, ms, new Error(
 
 // If the signal is missing or too slow, the copy on the phone is used instead.
 async function load() {
-  const saved = storage.readCache(), copy = saved?.userId === state.userId ? saved : null, download = db.loadAll();
+  const saved = storage.readCache(), copy = saved?.userId === state.userId && saved.accountTypes ? saved : null, download = db.loadAll();
   try {
     Object.assign(state, await (copy ? Promise.race([download, failAfter(10000)]) : download));
     cacheData();
@@ -477,7 +501,7 @@ db.onSaveError(async error => {
 db.auth.onAuthStateChange((event, session) => {
   const user = session?.user ?? (event === 'SIGNED_OUT' ? null : db.storedUser()), userId = user?.id ?? null;
   if (userId === state.userId && event !== 'INITIAL_SESSION') return; // e.g. automatic token refresh
-  Object.assign(state, { userId, email: user?.email ?? '', userName: user?.user_metadata?.name ?? '', signedIn: !!userId, accounts: [], categories: [], recurring: [], transactions: [], transfers: [] });
+  Object.assign(state, { userId, email: user?.email ?? '', userName: user?.user_metadata?.name ?? '', signedIn: !!userId, accountTypes: [], accounts: [], categories: [], recurring: [], transactions: [], transfers: [] });
   resetView();
   // outside the callback: supabase-js does not accept other calls inside it
   if (userId) setTimeout(start);

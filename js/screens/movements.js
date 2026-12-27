@@ -1,8 +1,8 @@
 // The list of everything recorded, with search and filters.
-import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
-import { movements, sum } from '../figures.js';
+import { state, accountById, inNetWorth, categoryById, mainCategories, subcategories } from '../state.js';
+import { movements, sum, balances, accountReturn, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
-import { esc, tone, money, signed, dayKey, dayName, options, formatDate } from '../ui.js';
+import { esc, tone, money, signed, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
 
 export function categoryIcon(category) {
   const main = category?.parent_id ? categoryById(category.parent_id) : category;
@@ -23,12 +23,35 @@ export function movementRow(m) {
   } else {
     const main = category?.parent_id ? categoryById(category.parent_id) : null;
     icon = m.kind === 'Rettifica' ? symbol('scale') : categoryIcon(category);
-    name = m.title || category?.name || 'Rettifica saldo';
+    name = m.title || category?.name || (m.is_opening ? 'Saldo iniziale' : accountById(m.account_id)?.tracks_return ? 'Aggiornamento valore' : 'Rettifica saldo');
     details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
     value = m.kind === 'Rettifica' ? `<span class="num dim">${signed(m.amount)}</span>` : amountOf(m.amount);
   }
   return `<li><button data-action="edit" data-id="${m.id}">${icon}<span><b>${esc(name)}</b><span class="dim small">${esc(details + future)}</span></span>${value}</button></li>`;
 }
+
+// "Aggiornato il 5 ottobre, 83 giorni fa": stands out when the value is old.
+export function updateAge(account) {
+  const last = lastUpdate(account.id);
+  if (!last) return { text: 'Valore mai aggiornato', old: true };
+  const days = Math.round((dateOf(today()) - dateOf(dayKey(last))) / 86400000);
+  // a value kept apart, such as a pension fund, is published once or twice a year
+  return { text: `Aggiornato ${days === 0 ? 'oggi' : days === 1 ? 'ieri' : `${days} giorni fa`}`, old: days > (inNetWorth(account) ? 40 : 200) };
+}
+export const ageText = account => { const { text, old } = updateAge(account); return `<span class="small ${old ? 'old' : 'dim'}">${text}</span>`; };
+
+// Where the value of an account comes from: what was put in and what was earned.
+export function returnParts(account, period) {
+  const { start, deposits, flows, gain, end } = accountReturn(account.id, period);
+  const part = (name, value, color = '') => `<p class="line"><span>${name}</span><span class="num ${color}">${value}</span></p>`;
+  return part('Valore iniziale', money(start)) + part('Versamenti', signed(deposits)) + (flows ? part('Entrate e uscite', signed(flows)) : '')
+    + part('Rendimento', signed(gain), tone(gain)) + (period ? part('Valore finale', money(end)) : '');
+}
+
+// On top of the movements of an account that tracks its return
+const valueCard = account => `<div class="card padded value-card"><div class="heading"><h2>${esc(account.name)}</h2>${ageText(account)}</div>
+    <p class="num worth">${money(balances().get(account.id))}</p><div class="parts">${returnParts(account, '')}</div>
+    <form class="inline" data-form="updateValue"><input id="new-value" inputmode="decimal" autocomplete="off" aria-label="Valore di oggi in euro" placeholder="Valore di oggi"><button class="ghost">Aggiorna valore</button></form></div>`;
 
 export function found() {
   const { search, filterAccount, filterCategory, filterMonth } = state.view, text = search.trim().toLowerCase();
@@ -43,11 +66,13 @@ export function found() {
 }
 
 export function movementList() {
+  const { search, filterAccount, filterCategory, filterMonth } = state.view, account = accountById(filterAccount);
+  const card = account?.tracks_return && !search.trim() && !filterCategory && !filterMonth ? valueCard(account) : '';
   const list = found(), shown = list.slice(0, state.view.shown), days = new Map();
-  if (!list.length) return `<p class="dim" style="margin-top:20px">${state.transactions.length || state.transfers.length ? 'Nessun movimento trovato.' : 'Non hai ancora movimenti. Tocca + per aggiungere il primo.'}</p>`;
+  if (!list.length) return `${card}<p class="dim" style="margin-top:20px">${state.transactions.length || state.transfers.length ? 'Nessun movimento trovato.' : 'Non hai ancora movimenti. Tocca + per aggiungere il primo.'}</p>`;
   for (const m of shown) { const key = dayKey(m.occurred_at); days.set(key, [...days.get(key) ?? [], m]); }
   const total = rows => sum(rows.filter(m => m.type === 'Spesa' || m.type === 'Entrata').map(m => m.amount));
-  return `${[...days].map(([key, rows]) => `<p class="day"><span>${dayName(key)}</span><span class="num">${total(rows) ? money(total(rows)) : ''}</span></p><ul class="rows">${rows.map(movementRow).join('')}</ul>`).join('')}
+  return `${card}${[...days].map(([key, rows]) => `<p class="day"><span>${dayName(key)}</span><span class="num">${total(rows) ? money(total(rows)) : ''}</span></p><ul class="rows">${rows.map(movementRow).join('')}</ul>`).join('')}
     ${shown.length < list.length ? '<p class="apart"><button class="ghost" data-action="showMore">Mostra altri</button></p>' : ''}`;
 }
 

@@ -18,7 +18,6 @@
   --bar: #0f5a43;
   --shadow: 0 2px 18px 2px rgb(50 80 68 / .10);
   --in: #13805f; --out: #c8453b; --in-text: #13805f; --out-text: #bd3d34;
-  --slice-1: #13805f; --slice-2: #b9791a; --slice-3: #7a5fb5;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -34,7 +33,6 @@
   --bar: #1a4d3e;
   --shadow: none;
   --in: #2f9f7a; --out: #d9574c; --in-text: #5cc49f; --out-text: #f08a80;
-  --slice-1: #2f9f7a; --slice-2: #c98a2b; --slice-3: #8f78cf;
 }
 
 /* ---------- Base ---------- */
@@ -213,8 +211,8 @@ textarea { font: inherit; }
 .bars > li { display: block; padding: 0; }
 .bars > li > button { display: flex; gap: 13px; align-items: center; width: 100%; padding: 10px; text-align: left; border-radius: 13px; }
 .bars > li > button > :last-child { flex: 1; }
-.bars .line { display: flex; gap: 8px; align-items: baseline; }
-.bars .line > :first-child { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
+.line { display: flex; gap: 8px; align-items: baseline; }
+.line > :first-child { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
 .bars .track { display: block; height: 8px; margin-top: 6px; }
 .bars .track i { display: block; height: 100%; min-width: 8px; border-radius: 4px; background: var(--in); }
 .bars .sub { padding: 0 0 10px 10px; }
@@ -275,6 +273,21 @@ textarea { font: inherit; }
 .donut p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 .donut .num { font-size: 24px; }
 .dot { flex: none; width: 13px; height: 13px; border-radius: 4px; }
+
+/* Value and return of an account */
+.value-card { margin: 12px 0 18px; }
+.value-card .heading, .heading.section { align-items: baseline; }
+.worth { font-size: 32px; margin: 2px 0 10px; }
+.value-card form { margin-top: 12px; }
+.old { color: var(--out); }
+.parts { font-size: 14px; }
+.parts p { padding: 4px 0; }
+.parts p > :first-child { font-weight: 400; }
+.parts .num { font-size: 15px; }
+.parts .update { align-items: center; padding-top: 10px; }
+.bars .parts { padding: 0 10px 12px; }
+.bars .parts button { width: auto; padding: 0 14px; border-radius: 13px; }
+.new-type { margin: 10px 0 24px; }
 
 /* Choosing an icon or a color */
 .choice { margin-top: 5px; color: var(--ink); font-size: 16px; }

@@ -1,6 +1,6 @@
-// Net worth, the current month, what is due and the latest movements.
-import { state, active, ACCOUNT_TYPES, categoryById, accountById } from '../state.js';
-import { balances, sum, movements, flows, netWorthChange } from '../figures.js';
+// Net worth, the current month, what is due and the latest movements. Accounts kept apart from the net worth are not here.
+import { state, active, inNetWorth, categoryById, accountById } from '../state.js';
+import { balances, netWorth, sum, movements, flows, netWorthChange } from '../figures.js';
 import { esc, money, moneyShort, signedPercent, tone, today, dayName, formatDate } from '../ui.js';
 import { movementRow, categoryIcon, amountOf } from './movements.js';
 
@@ -9,15 +9,15 @@ export const accountIcon = a => `<span class="icon" style="--group:${esc(a.color
 export function homeScreen() {
   const values = balances(), month = today().slice(0, 7), { spent, income, saved } = flows(month, '');
   // an archived account that still holds money stays visible, or the total would not add up
-  const accounts = state.accounts.filter(a => !a.archived_at || Math.abs(values.get(a.id)) >= 0.01);
-  const types = ACCOUNT_TYPES.map(([id, name]) => [name, accounts.filter(a => a.account_group === id)]).filter(([, list]) => list.length);
-  const due = active(state.recurring).filter(r => r.next_date <= today()), latest = movements().filter(m => Date.parse(m.occurred_at) <= Date.now()).slice(0, 10); // the phone shows 5
+  const accounts = state.accounts.filter(inNetWorth).filter(a => !a.archived_at || Math.abs(values.get(a.id)) >= 0.01);
+  const types = state.accountTypes.map(t => [t.name, accounts.filter(a => a.account_type_id === t.id)]).filter(([, list]) => list.length);
+  const due = active(state.recurring).filter(r => r.next_date <= today()), latest = movements().filter(m => Date.parse(m.occurred_at) <= Date.now() && [m.account_id, m.from_account_id, m.to_account_id].some(id => id && inNetWorth(accountById(id)))).slice(0, 10); // the phone shows 5
   const change = (period, label) => { const c = netWorthChange(period); return c.ratio === null ? '' : `<span><b class="${tone(c.change)}">${signedPercent(c.ratio)}</b> ${label}</span>`; };
   const flow = (id, label, value, color) => `<button data-action="openAnalysis" data-section="categories" data-flow="${id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   return `<div class="pad columns home">
-      <div class="hero"><button class="detail" data-action="openAnalysis" data-section="worth">Dettaglio ›</button><p>Patrimonio</p><h1 class="num">${money(sum(values.values()))}</h1>
+      <div class="hero"><button class="detail" data-action="openAnalysis" data-section="worth">Dettaglio ›</button><p>Patrimonio</p><h1 class="num">${money(netWorth())}</h1>
         <p class="small changes">${change(month, 'questo mese')}${change(month.slice(0, 4), 'quest\'anno')}</p>
-        ${types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${name}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</div>
+        ${types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${esc(name)}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</div>
       <div class="card padded this-month"><h2 class="month">${formatDate(today(), { month: 'long', year: 'numeric' })}</h2>
         <div class="flows">${flow('Entrata', 'Entrate', income, 'plus')}${flow('Spesa', 'Uscite', spent, 'minus')}<button data-action="openAnalysis" data-section="trend">Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></button></div></div>
       ${due.length ? `<div class="full"><h2 class="section">Da confermare</h2>${due.map(r => {

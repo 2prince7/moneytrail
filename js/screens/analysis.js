@@ -1,9 +1,10 @@
 // Analysis, from the general to the detail. Three sections:
 // categories (period → category → subcategory → movements), trend (years → months → weeks), net worth (type of account → accounts).
-import { state, categoryById, ACCOUNT_TYPES } from '../state.js';
-import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, periodEnd, sum, shiftMonth } from '../figures.js';
+import { state, categoryById, inNetWorth } from '../state.js';
+import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
-import { categoryIcon } from './movements.js';
+import { categoryIcon, ageText, returnParts } from './movements.js';
+import { accountIcon } from './home.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
 const shortMonth = month => monthName(month, { month: 'short', year: 'numeric' });
@@ -113,20 +114,20 @@ function worthSection() {
   return `<div class="controls two">${periodControls()}</div>
     <div class="flows four"><p>Inizio periodo<span class="num">${moneyShort(start)}</span></p><p>Fine periodo<span class="num">${moneyShort(end)}</span></p>
       <p>Variazione<span class="num ${tone(change)}">${change > 0 ? '+' : ''}${moneyShort(change)}</span></p><p>Variazione %<span class="num ${tone(change)}">${signedPercent(ratio)}</span></p></div>
-    <div class="columns"><div>${compositionCard(period)}</div><div>${historyCard()}</div></div>`;
+    <div class="columns"><div>${compositionCard(period)}</div><div>${historyCard()}${returnsCard(period)}${apartCards(period)}</div></div>`;
 }
 
 function compositionCard(period) {
   const values = balances(periodEnd(period)), { openCategory } = state.view;
-  const types = ACCOUNT_TYPES.map(([id, name], i) => {
-    const accounts = state.accounts.filter(a => a.account_group === id && Math.abs(values.get(a.id)) >= 0.01).sort((a, b) => values.get(b.id) - values.get(a.id));
-    return { id, name, accounts, color: `var(--slice-${i + 1})`, total: sum(accounts.map(a => values.get(a.id))) };
+  const types = state.accountTypes.filter(t => t.in_net_worth).map(({ id, name, color }) => {
+    const accounts = state.accounts.filter(a => a.account_type_id === id && Math.abs(values.get(a.id)) >= 0.01).sort((a, b) => values.get(b.id) - values.get(a.id));
+    return { id, name, accounts, color, total: sum(accounts.map(a => values.get(a.id))) };
   }).filter(t => t.accounts.length);
   if (!types.length) return '<p class="dim" style="padding:0 4px">Nessun saldo in questo periodo.</p>';
   const slices = types.filter(t => t.total > 0), whole = sum(slices.map(t => t.total)), share = value => value > 0 && whole ? percent(value, whole) : '';
   let from = 0;
   const ring = slices.map(t => {
-    const start = from, title = `<title>${t.name}: ${money(t.total)} (${share(t.total)})</title>`, same = `data-action="openBar" data-id="${t.id}" stroke="${t.color}"`;
+    const start = from, title = `<title>${esc(t.name)}: ${money(t.total)} (${share(t.total)})</title>`, same = `data-action="openBar" data-id="${t.id}" stroke="${t.color}"`;
     from += t.total / whole;
     return slices.length > 1 ? `<path ${same} fill="${t.color}" ${slicePath(start, from)}>${title}</path>` : `<circle ${same} cx="60" cy="60" r="47">${title}</circle>`;
   }).join('');
@@ -134,9 +135,34 @@ function compositionCard(period) {
       <div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="Patrimonio per tipo di conto">${ring}</svg><p><span class="dim small">Totale</span><span class="num">${moneyShort(sum(types.map(t => t.total)))}</span></p></div></div>
     <ul class="rows bars">${types.map(t => {
       const open = openCategory === t.id, largest = Math.max(...t.accounts.map(a => values.get(a.id)), 0.01);
-      return `<li><button data-action="openBar" data-id="${t.id}" aria-expanded="${open}"><i class="dot" style="background:${t.color}"></i><span>${line(t.name, share(t.total), t.total)}</span></button>
+      return `<li><button data-action="openBar" data-id="${t.id}" aria-expanded="${open}"><i class="dot" style="background:${t.color}"></i><span>${line(esc(t.name), share(t.total), t.total)}</span></button>
         ${open ? `<div class="sub">${t.accounts.map(a => `<button data-action="showAccount" data-id="${a.id}">${line(esc(a.name), share(values.get(a.id)), values.get(a.id), true)}${track(values.get(a.id), largest, t.color)}</button>`).join('')}</div>` : ''}</li>`;
     }).join('')}</ul>`;
+}
+
+// Accounts that track their return: the value, and how much of it was put in or earned in the period.
+function accountRows(accounts, period) {
+  return `<ul class="rows bars">${accounts.map(a => {
+    if (!a.tracks_return) return `<li><button data-action="showAccount" data-id="${a.id}">${accountIcon(a)}<span>${line(esc(a.name), '', balances(periodEnd(period)).get(a.id))}</span></button></li>`;
+    const { gain, end } = accountReturn(a.id, period), open = state.view.openCategory === a.id;
+    return `<li><button data-action="openBar" data-id="${a.id}" aria-expanded="${open}">${accountIcon(a)}<span>${line(esc(a.name), '', end)}<span class="line small"><span class="dim">Rendimento</span><span class="num ${tone(gain)}">${signed(gain)}</span></span></span></button>
+      ${open ? `<div class="sub parts">${returnParts(a, period)}
+        <p class="line update">${ageText(a)}<button class="ghost" data-action="showAccount" data-id="${a.id}">Aggiorna valore</button></p></div>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+const shownAccounts = test => state.accounts.filter(a => test(a) && (!a.archived_at || Math.abs(balances().get(a.id)) >= 0.01));
+const sectionTitle = (name, value) => `<div class="heading section"><h2>${name}</h2>${value}</div>`;
+function returnsCard(period) {
+  const accounts = shownAccounts(a => a.tracks_return && inNetWorth(a)), gain = sum(accounts.map(a => accountReturn(a.id, period).gain));
+  return accounts.length ? sectionTitle('Rendimento', `<span class="num ${tone(gain)}">${signed(gain)}</span>`) + accountRows(accounts, period) : '';
+}
+// One section for each type that does not count in the net worth, e.g. the pension fund
+function apartCards(period) {
+  const values = balances(periodEnd(period));
+  return state.accountTypes.filter(t => !t.in_net_worth).map(t => {
+    const accounts = shownAccounts(a => a.account_type_id === t.id);
+    return accounts.length ? `${sectionTitle(esc(t.name), `<span class="num">${money(sum(accounts.map(a => values.get(a.id))))}</span>`)}${accountRows(accounts, period)}<p class="dim small" style="margin:8px 4px 0">Non conta nel patrimonio qui sopra.</p>` : '';
+  }).join('');
 }
 
 function historyCard() {

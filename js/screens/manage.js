@@ -1,5 +1,5 @@
 // The lists behind the movements: accounts, categories, recurring transactions.
-import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, ACCOUNT_TYPES, accountTypeName, UNITS } from '../state.js';
+import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, typeOf, UNITS } from '../state.js';
 import { balances, sum, monthlyAmount } from '../figures.js';
 import { esc, tone, signed, backTo, money, moneyShort, options, amountText, formatDate, today, whenInput } from '../ui.js';
 import { categoryIcon, amountOf } from './movements.js';
@@ -28,18 +28,35 @@ const footer = (table, row, used) => `<div class="actions" style="justify-conten
   ${used ? `<button class="link" data-action="toggleArchive" data-table="${table}">${row.archived_at ? 'Riattiva' : 'Archivia'}</button>` : `<button class="link" data-action="deleteRow" data-table="${table}">Elimina</button>`}</div>
   ${used && !row.archived_at ? '<p class="dim small" style="margin-top:8px">Se archivi, i movimenti passati restano, ma non lo trovi più tra le scelte quando aggiungi.</p>' : ''}`;
 
+const checkbox = (table, name, label, on) => `<label class="check"><input type="checkbox" data-field="row" data-table="${table}" data-column="${name}" ${on ? 'checked' : ''}>${label}</label>`;
+const typeOptions = selected => options(state.accountTypes.map(t => [t.id, t.name]), selected);
+
+function typeItem(t) {
+  const used = state.accounts.filter(a => a.account_type_id === t.id);
+  return `<li class="fold">${fold(t, `<i class="swatch" style="background:${esc(t.color)}"></i><span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
+    ${state.view.openId === t.id ? `<div><div class="grid2">${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}${colorChoice(t.color, column('account_type', 'color'))}</div>
+      ${checkbox('account_type', 'in_net_worth', 'Conta nel patrimonio', t.in_net_worth)}
+      <p class="dim small" style="margin-top:4px">Se lo spegni, questi conti si vedono solo in Analisi, nella sezione Patrimonio.</p>
+      <div class="actions" style="justify-content:space-between"><span class="actions" style="margin:0"><button class="ghost" data-action="moveRow" data-table="account_type" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="account_type" data-step="1" aria-label="Sposta giù">↓</button></span>
+        ${used.length ? '' : '<button class="link" data-action="deleteRow" data-table="account_type">Elimina</button>'}</div></div>` : ''}</li>`;
+}
+
 export function accountsScreen() {
   const values = balances();
-  return page('Conti', `<div class="columns"><ul class="rows" style="margin:16px 0 24px">${[...state.accounts].sort(byArchived).map(a => `<li class="fold">
-      ${fold(a, `${accountIcon(a)}<span class="${a.archived_at ? 'dim' : ''}"><b>${esc(a.name)}</b><span class="dim small">${accountTypeName(a.account_group)}${a.archived_at ? ' · Archiviato' : ''} · ${money(values.get(a.id))}</span></span>`)}
+  return page('Conti', `<div class="columns"><div><ul class="rows" style="margin:16px 0 24px">${[...state.accounts].sort(byArchived).map(a => `<li class="fold">
+      ${fold(a, `${accountIcon(a)}<span class="${a.archived_at ? 'dim' : ''}"><b>${esc(a.name)}</b><span class="dim small">${esc(typeOf(a)?.name)}${a.archived_at ? ' · Archiviato' : ''} · ${money(values.get(a.id))}</span></span>`)}
       ${state.view.openId === a.id ? `<div>${edit('account', 'name', 'Nome', text(a.name, 'maxlength="60"'))}
-        <div class="grid2">${edit('account', 'account_group', 'Tipo di conto', at => `<select ${at}>${options(ACCOUNT_TYPES, a.account_group)}</select>`)}${colorChoice(a.color, column('account', 'color'))}</div>
-        <label class="field">Saldo reale<input data-field="realBalance" inputmode="text" autocomplete="off" value="${amountText(values.get(a.id))}"></label>
-        <p class="dim small" style="margin-top:6px">Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.</p>
+        <div class="grid2">${edit('account', 'account_type_id', 'Tipo di conto', at => `<select ${at}>${typeOptions(a.account_type_id)}</select>`)}${colorChoice(a.color, column('account', 'color'))}</div>
+        ${checkbox('account', 'tracks_return', 'Segui il rendimento', a.tracks_return)}
+        <p class="dim small" style="margin-top:4px">Per investimenti e conti con interessi: aggiorni il valore e l'app separa i versamenti dal rendimento.</p>
+        <label class="field">${a.tracks_return ? 'Valore attuale' : 'Saldo reale'}<input data-field="realBalance" inputmode="text" autocomplete="off" value="${amountText(values.get(a.id))}"></label>
+        <p class="dim small" style="margin-top:6px">${a.tracks_return ? 'Se lo cambi, la differenza viene registrata come rendimento.' : 'Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.'}</p>
         ${footer('account', a, accountUsed(a.id))}</div>` : ''}</li>`).join('')}</ul>
+    <h2 class="section">Tipi di conto</h2><ul class="rows">${state.accountTypes.map(typeItem).join('')}</ul>
+    <form class="inline new-type" data-form="newType"><input id="new-type-name" maxlength="40" autocomplete="off" aria-label="Nuovo tipo di conto" placeholder="Nuovo tipo di conto"><button class="ghost">Aggiungi</button></form></div>
     <div class="aside"><h2 class="section">Nuovo conto</h2>
     <form class="card padded" data-form="newAccount"><label class="field" style="margin-top:0">Nome<input id="new-name" maxlength="60" autocomplete="off"></label>
-      <div class="grid2"><label class="field">Tipo di conto<select id="new-type">${options(ACCOUNT_TYPES)}</select></label><label class="field">Saldo di oggi<input id="new-balance" inputmode="text" autocomplete="off" placeholder="0"></label></div>
+      <div class="grid2"><label class="field">Tipo di conto<select id="new-type">${typeOptions()}</select></label><label class="field">Saldo di oggi<input id="new-balance" inputmode="text" autocomplete="off" placeholder="0"></label></div>
       <button class="main" style="margin-top:16px">Aggiungi conto</button></form></div></div>`);
 }
 
