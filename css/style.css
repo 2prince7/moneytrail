@@ -116,6 +116,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 .fold > div { padding: 2px 10px 14px; }
 
 .icon { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--group) 15%, var(--card)); color: color-mix(in srgb, var(--group) 80%, var(--ink)); font-weight: 700; font-size: 18px; }
+:root[data-theme=dark] .icon { background: color-mix(in srgb, var(--group) 30%, var(--card)); color: color-mix(in srgb, var(--group) 45%, var(--ink)); }
 .icon svg, .choice svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .icon.accent { --group: var(--accent); color: var(--accent-text); }
 .icon.letter { --group: var(--accent); color: var(--accent-text); font-weight: 750; font-size: 19px; }
@@ -301,16 +302,23 @@ input::-webkit-date-and-time-value { text-align: left; margin: 0; }
 /* ---------- Phone only ---------- */
 @media (max-width: 999.98px) {
   /* The menu floats over the page, in the green of the icon: it never looks like one of the cards */
-  #tabs { --on-bar: rgb(255 255 255 / .72); position: absolute; z-index: 3; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); padding: 7px 8px; border-radius: 26px; background: var(--bar); box-shadow: 0 8px 26px rgb(0 0 0 / .28); }
+  #tabs { --on-bar: rgb(255 255 255 / .72); position: absolute; z-index: 3; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); padding: 6px; border-radius: 26px; background: var(--bar); box-shadow: 0 8px 26px rgb(0 0 0 / .28); }
   #tabs button { color: var(--on-bar); }
   #tabs [aria-current=page] { color: #fff; }
-  #tabs [aria-current=page] svg { background: rgb(255 255 255 / .2); }
+  #tabs { grid-template-columns: 1fr 1fr 62px 1fr 1fr; }
+  #tabs button:not(.add) { min-height: 54px; align-content: center; padding: 0; border-radius: 19px; font-size: 11px; }
+  #tabs button:not(.add) svg { width: 24px; height: 24px; padding: 0; }
+  #tabs [aria-current=page] { background: rgb(255 255 255 / .2); font-weight: 650; }
+  #tabs [aria-current=page] svg { background: none; }
   #tabs .add { width: 54px; height: 54px; background: #fff; color: var(--accent); }
   #tabs :focus-visible { outline-color: #fff; }
   /* the page fades out behind it */
   #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
   #screen > .pad { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
   #toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+
+  /* plain text on the line of the title, away from the amount */
+  .detail { top: 11px; right: 6px; background: none; color: var(--accent-text); font-weight: 600; }
 
   .tiles { grid-template-columns: 1fr; gap: 10px; }
   .tile { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 14px 16px; min-height: 76px; }
