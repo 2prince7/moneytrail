@@ -73,7 +73,7 @@ export function recurringScreen() {
   const monthly = active(list).map(monthlyAmount), income = sum(monthly.filter(v => v > 0)), spent = -sum(monthly.filter(v => v < 0)), net = sum([income, -spent]);
   return page('Ricorrenti', `<div class="card padded this-month" style="margin-top:16px"><h2>In un mese</h2>
       <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Differenza<span class="num ${tone(net)}">${moneyShort(net)}</span></p></div>
-      <p class="dim small" style="margin-top:10px">Media mensile: ad esempio, una voce annuale conta per un dodicesimo.</p></div>
+      <p class="dim small" style="margin-top:10px">Quanto pesano in media ogni mese. Una voce da 120 € all'anno conta 10 € al mese.</p></div>
     <p class="dim" style="margin:10px 4px 16px">Quando arriva il giorno, le confermi dalla Home. Per aggiungerne una, tocca + e attiva "Si ripete".</p>
     <ul class="rows">${list.map(r => {
       const category = categoryById(r.category_id);
