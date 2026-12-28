@@ -1,7 +1,7 @@
 // Analysis, from the general to the detail. Three sections:
 // categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
-import { state, categoryById, inNetWorth } from '../state.js';
-import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
+import { state, accountById, categoryById, inNetWorth } from '../state.js';
+import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, accountHistory, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon, ageText, returnParts, gainName } from './movements.js';
 import { accountIcon } from './home.js';
@@ -161,7 +161,7 @@ function accountRows(accounts, period) {
     if (!a.tracks_return) return `<li><button data-action="showAccount" data-id="${a.id}">${accountIcon(a)}<span>${line(esc(a.name), '', balances(periodEnd(period)).get(a.id))}</span></button></li>`;
     const { gain, end } = accountReturn(a.id, period), open = state.view.openCategory === a.id;
     return `<li><button data-action="openBar" data-id="${a.id}" aria-expanded="${open}">${accountIcon(a)}<span>${line(esc(a.name), '', end)}<span class="line small"><span class="dim">${gainName(a)}</span><span class="num ${gainName(a) === 'Rendimento' ? tone(gain) : ''}">${signed(gain)}</span></span></span></button>
-      ${open ? `<div class="sub parts">${returnParts(a, period)}
+      ${open ? `<div class="sub parts">${accountChart(a)}${returnParts(a, period)}
         <p class="line update">${ageText(a)}<button class="ghost" data-action="showAccount" data-id="${a.id}">Aggiorna valore</button></p></div>` : ''}</li>`;
   }).join('')}</ul>`;
 }
@@ -188,20 +188,37 @@ function apartCards(period) {
   }).join('');
 }
 
-function historyCard() {
-  const points = netWorthHistory();
-  if (points.length < 2) return '';
-  const values = points.map(p => p.value), axis = scale(Math.min(...values), Math.max(...values)), xy = points.map((p, i) => [pointX(points, i), axis.y(p.value)]);
-  const every = Math.ceil(points.length / 5);
-  return `<div class="card padded"><h3>Nel tempo</h3>
-    <div class="chart" id="worth"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimonio alla fine di ogni mese">${grid(axis)}
-      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/><path class="curve" d="${curve(xy)}" data-points="${xy.map(p => p.join()).join(' ')}"/>
-      <circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="6"/>
-      ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${xy[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div></div>`;
+// Lines over the months, with the names of some of them below. The first curve is the one the dot follows.
+function lineChart(attributes, label, points, values) {
+  const all = values.flatMap(of => points.map(of)), axis = scale(Math.min(...all), Math.max(...all)), every = Math.ceil(points.length / 5);
+  const [main, ...others] = values.map(of => points.map((p, i) => [pointX(points, i), axis.y(of(p))]));
+  return `<div class="chart" ${attributes}><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid(axis)}
+      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>${others.map(xy => `<path class="curve paid" d="${curve(xy)}"/>`).join('')}<path class="curve main" d="${curve(main)}" data-points="${main.map(p => p.join()).join(' ')}"/>
+      <circle cx="${main.at(-1)[0]}" cy="${main.at(-1)[1]}" r="6"/>
+      ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${main[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div>`;
 }
 
+function historyCard() {
+  const points = netWorthHistory();
+  return points.length < 2 ? '' : `<div class="card padded"><h3>Nel tempo</h3>
+    ${lineChart('id="worth"', 'Patrimonio alla fine di ogni mese', points, [p => p.value])}</div>`;
+}
+
+// The months to show for an account: a year with the end of the one before, or the 12 months up to the chosen one
+function accountPoints(id) {
+  const { period, at } = state.view, points = accountHistory(id), year = at.slice(0, 4);
+  if (period === 'all') return points;
+  return period === 'year' ? points.filter(p => p.month >= shiftMonth(`${year}-01`, -1) && p.month <= `${year}-12`) : points.filter(p => p.month > shiftMonth(at, -12) && p.month <= at);
+}
+function accountChart(account) {
+  const points = accountPoints(account.id);
+  return points.length < 2 ? '' : `<div class="legend"><span><i style="background:var(--in)"></i>Valore</span><span><i style="background:var(--paid)"></i>Versato</span></div>
+    ${lineChart(`data-account="${account.id}"`, 'Valore e versato alla fine di ogni mese', points, [p => p.value, p => p.paid])}`;
+}
+const accountReadout = (p, account) => `<b class="month">${shortMonth(p.month)}</b><span>Valore ${money(p.value)}</span><span>Versato ${money(p.paid)}</span><span>${gainName(account)} ${signed(sum([p.value, -p.paid]))}</span>`;
+
 function moveDot(chart, i) {
-  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('.curve').dataset.points.split(' ').at(i).split(',');
+  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('.curve.main').dataset.points.split(' ').at(i).split(',');
   dot.setAttribute('cx', cx);
   dot.setAttribute('cy', cy);
 }
@@ -216,9 +233,9 @@ export function pointAtChart(event) {
     x = LEFT + slot * (i + 0.5);
     text = stepReadout(list[i]);
   } else {
-    const points = netWorthHistory(), i = index(points.length, Math.round((at - LEFT - 6) / (RIGHT - LEFT - 12) * (points.length - 1)));
+    const { account } = chart.dataset, points = account ? accountPoints(account) : netWorthHistory(), i = index(points.length, Math.round((at - LEFT - 6) / (RIGHT - LEFT - 12) * (points.length - 1)));
     x = pointX(points, i);
-    text = worthReadout(points, i);
+    text = account ? accountReadout(points[i], accountById(account)) : worthReadout(points, i);
     moveDot(chart, i);
   }
   const cross = chart.querySelector('.cross');
@@ -238,6 +255,6 @@ export function clearCharts(except) {
     if (chart === except || tip.hidden) continue;
     tip.hidden = true;
     chart.querySelector('.cross').setAttribute('visibility', 'hidden');
-    if (chart.id === 'worth') moveDot(chart, -1);
+    if (chart.id !== 'steps') moveDot(chart, -1);
   }
 }

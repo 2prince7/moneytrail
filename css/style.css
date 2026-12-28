@@ -17,6 +17,7 @@
   --accent-text: color-mix(in srgb, var(--accent) 90%, #000);
   --bar: #0f5a43;
   --shadow: 0 2px 18px 2px rgb(50 80 68 / .10);
+  --paid: #a9b5b0;
   --in: #13805f; --out: #c8453b; --in-text: #13805f; --out-text: #bd3d34;
 }
 :root[data-theme=dark] {
@@ -32,6 +33,7 @@
   --accent-text: color-mix(in srgb, var(--accent) 42%, #fff);
   --bar: #1a4d3e;
   --shadow: none;
+  --paid: #73807a;
   --in: #2f9f7a; --out: #d9574c; --in-text: #5cc49f; --out-text: #f08a80;
 }
 
@@ -234,6 +236,9 @@ textarea { font: inherit; }
 .chart .in { fill: var(--in); }
 .chart .out { fill: var(--out); }
 .chart .curve { fill: none; stroke: var(--in); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.chart .curve.paid { stroke: var(--paid); stroke-width: 3; }
+.parts .chart { margin-bottom: 10px; }
+.parts .tip { padding: 8px 12px; }
 .chart circle { fill: var(--in); stroke: var(--card); stroke-width: 3; }
 .tip { width: max-content; position: absolute; z-index: 1; top: 0; display: grid; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .columns .rows { margin-bottom: 14px; }

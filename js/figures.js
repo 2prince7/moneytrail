@@ -143,6 +143,19 @@ export function accountReturn(accountId, period) {
     end: balances(periodEnd(period)).get(accountId),
   };
 }
+// Value of an account and money put in, at the end of every month from its first movement. The distance between them is the return.
+export function accountHistory(accountId) {
+  const mine = [...state.transactions.filter(t => t.account_id === accountId), ...state.transfers.filter(t => t.from_account_id === accountId || t.to_account_id === accountId)].filter(happened);
+  const now = dayKey(Date.now()).slice(0, 7), first = mine.reduce((min, row) => { const month = dayKey(row.occurred_at).slice(0, 7); return month < min ? month : min; }, now);
+  const points = [];
+  let earned = 0;
+  if (mine.length) for (let month = first; month <= now; month = shiftMonth(month, 1)) {
+    const { gain, end } = accountReturn(accountId, month);
+    earned = sum([earned, gain]);
+    points.push({ month, value: end, paid: sum([end, -earned]) });
+  }
+  return points;
+}
 // When the value was last written by hand, or null.
 export const lastUpdate = accountId => state.transactions.filter(t => t.account_id === accountId && t.kind === 'Rettifica' && happened(t))
   .reduce((last, t) => !last || Date.parse(t.occurred_at) > Date.parse(last) ? t.occurred_at : last, null);
