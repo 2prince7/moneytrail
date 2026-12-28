@@ -1,7 +1,7 @@
 // The lists behind the movements: accounts, categories, recurring transactions.
 import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, typeOf, UNITS } from '../state.js';
 import { balances, sum, monthlyAmount } from '../figures.js';
-import { esc, tone, signed, backTo, money, moneyShort, options, amountText, formatDate, today, whenInput } from '../ui.js';
+import { esc, signed, backTo, money, options, amountText, formatDate, today, whenInput } from '../ui.js';
 import { categoryIcon, amountOf } from './movements.js';
 import { accountIcon } from './home.js';
 import { ICONS, iconLabel, iconSvg, COLORS, TYPE_COLORS, colorName } from '../choices.js';
@@ -105,9 +105,8 @@ export const describeRecurrence = r => { const [one, many] = UNITS.find(([id]) =
 export function recurringScreen() {
   const list = [...state.recurring].sort((a, b) => byArchived(a, b) || a.next_date.localeCompare(b.next_date));
   if (!list.length) return page('Ricorrenti', '<p style="margin-top:12px">Nessuna voce ricorrente. Per crearne una (abbonamento, affitto, stipendio), tocca + e attiva "Si ripete".</p>');
-  const monthly = active(list).map(monthlyAmount), income = sum(monthly.filter(v => v > 0)), spent = -sum(monthly.filter(v => v < 0)), net = sum([income, -spent]);
-  return page('Ricorrenti', `<div class="card padded this-month" style="margin-top:16px"><h2>In un mese</h2>
-      <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Differenza<span class="num ${tone(net)}">${moneyShort(net)}</span></p></div></div>
+  const spent = -sum(active(list).map(monthlyAmount).filter(v => v < 0));
+  return page('Ricorrenti', `<div class="card padded monthly"><h2>Spesa mensile</h2><span class="num minus">${money(spent)}</span></div>
     <p class="dim" style="margin:10px 4px 16px">Alla scadenza ogni voce compare in Home e viene registrata solo dopo la conferma. Per crearne una, tocca + e attiva "Si ripete".</p>
     <ul class="rows">${list.map(r => {
       const category = categoryById(r.category_id);

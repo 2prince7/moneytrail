@@ -263,6 +263,8 @@ textarea { font: inherit; }
 .changes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
 .this-month .flows { margin: 12px 0 0; }
 .this-month .flows > * { background: var(--soft); box-shadow: none; }
+.monthly { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.monthly .num { font-size: 20px; }
 .flows.two { grid-template-columns: 1fr 1fr; }
 .flows.two button { border: 2px solid transparent; }
 .flows.two [aria-pressed=true] { border-color: var(--accent-text); color: var(--ink); font-weight: 650; }
