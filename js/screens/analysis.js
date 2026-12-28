@@ -58,7 +58,7 @@ function categoriesSection() {
     ${list.length ? `<ul class="rows bars">${list.map(c => {
       const category = categoryById(c.id), open = openCategory === c.id;
       return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${barLine(c.total, list[0].total, color, months)}</span></button>
-        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id && c.subs.length > 1 ? 'Senza sottocategoria' : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${barLine(s.total, list[0].total, color, months)}</button>`).join('')}</div>` : ''}</li>`;
+        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id && c.subs.length > 1 ? 'Nessuna sottocategoria' : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${barLine(s.total, list[0].total, color, months)}</button>`).join('')}</div>` : ''}</li>`;
     }).join('')}</ul>` : `<p class="dim" style="padding:0 4px">Nessuna ${flow === 'Spesa' ? 'uscita' : 'entrata'} in questo periodo.</p>`}`;
 }
 
