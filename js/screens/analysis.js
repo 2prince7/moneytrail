@@ -1,7 +1,7 @@
 // Analysis, from the general to the detail. Three sections:
 // categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
 import { state, categoryById, inNetWorth } from '../state.js';
-import { flows, byCategory, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
+import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon, ageText, returnParts, gainName } from './movements.js';
 import { accountIcon } from './home.js';
@@ -36,16 +36,30 @@ const track = (value, largest, color = '') => `<span class="track"><i style="wid
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 
 // ---------- Categories ----------
+// In the view of a year: "80,12 € al mese" next to the bar
+const averageText = value => `${Math.abs(value) < 100 ? money(value) : moneyShort(value)}/mese`;
+const barLine = (value, largest, color, months) => months ? `<span class="with-average">${track(value, largest, color)}<span class="dim small num">${averageText(value / months)}</span></span>` : track(value, largest, color);
+
+// The year at a glance: what an average month looks like
+function averageMonth(year, months, income, spent) {
+  const saved = sum([income, -spent]), current = year === thisMonth().slice(0, 4);
+  return `<div class="card padded this-month average"><div class="heading"><h2>Mese medio</h2>${income > 0 ? `<span class="small dim">Tasso di risparmio <b class="num ${tone(saved)}">${percent(saved, income)}</b></span>` : ''}</div>
+      <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income / months)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent / months)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved / months)}</span></p></div>
+      <p class="dim small">Totali ${year} ÷ ${months} ${months === 1 ? 'mese' : 'mesi'}${current ? ', mese in corso compreso' : ''}.</p></div>`;
+}
+
 function categoriesSection() {
   const { flow, account, openCategory, spread } = state.view, period = currentPeriod(), { income, spent } = flows(period, account, spread), list = byCategory(period, flow, account, spread);
   const choice = (id, label, value, color) => `<button data-action="chooseFlow" data-id="${id}" aria-pressed="${flow === id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   const total = flow === 'Spesa' ? spent : income, color = flow === 'Spesa' ? 'var(--out)' : 'var(--in)';
+  const months = state.view.period === 'year' ? monthsOfYear(period) : 0;
   return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
     <div class="flows two">${choice('Spesa', 'Uscite', spent, 'minus')}${choice('Entrata', 'Entrate', income, 'plus')}</div>
+    ${months && (income || spent) ? averageMonth(period, months, income, spent) : ''}
     ${list.length ? `<ul class="rows bars">${list.map(c => {
       const category = categoryById(c.id), open = openCategory === c.id;
-      return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${track(c.total, list[0].total, color)}</span></button>
-        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id ? (c.subs.length > 1 ? 'Senza sottocategoria' : 'Vedi i movimenti') : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${track(s.total, list[0].total, color)}</button>`).join('')}</div>` : ''}</li>`;
+      return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${barLine(c.total, list[0].total, color, months)}</span></button>
+        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id ? (c.subs.length > 1 ? 'Senza sottocategoria' : 'Vedi i movimenti') : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${barLine(s.total, list[0].total, color, months)}</button>`).join('')}</div>` : ''}</li>`;
     }).join('')}</ul>` : `<p class="dim" style="padding:0 4px">Nessuna ${flow === 'Spesa' ? 'uscita' : 'entrata'} in questo periodo.</p>`}`;
 }
 

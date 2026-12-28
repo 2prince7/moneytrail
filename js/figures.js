@@ -62,6 +62,13 @@ function totals(rows) {
 }
 export const flows = (period, account, spread) => totals(relevant(account, spread).filter(t => inPeriod(t, period)));
 
+// How many months the totals of a year are about: up to the current month (included), and from the first one with movements.
+export function monthsOfYear(year) {
+  const now = dayKey(Date.now()).slice(0, 7), first = state.transactions.filter(t => t.kind !== 'Rettifica' && happened(t)).reduce((min, t) => { const month = dayKey(t.occurred_at).slice(0, 7); return month < min ? month : min; }, now);
+  const from = first.startsWith(year) ? +first.slice(5) : 1, to = now.startsWith(year) ? +now.slice(5) : 12;
+  return Math.max(1, to - from + 1);
+}
+
 // Totals of the main categories, the largest first, each with its subcategories.
 export function byCategory(period, kind, account, spread) {
   const totals = new Map();
