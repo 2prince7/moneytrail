@@ -13,6 +13,7 @@ import { entryScreen, shareText, dueText, splitText, splitAmounts } from './scre
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
+import './device.js';
 
 const view = () => state.view;
 const DESKTOP = matchMedia('(min-width: 1000px)'); // same width as in css/style.css

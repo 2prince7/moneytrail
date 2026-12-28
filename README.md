@@ -19,6 +19,7 @@ Files, code, comments and database structure are in English. The interface and t
 | `js/db.js` | Reads from and saves to Supabase |
 | `js/storage.js` | Data kept on the phone |
 | `js/theme.js` | Light and dark colors |
+| `js/device.js` | Blocks the zoom, puts the page back in place after a rotation |
 | `js/ui.js` | Shared helpers: amounts, dates, messages |
 | `js/screens/` | The screens. `manage.js` holds accounts, categories and recurring transactions |
 | `js/vendor/` | supabase-js, license of the Lucide icons |
