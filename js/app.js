@@ -196,7 +196,7 @@ const actions = {
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });
   },
   toggleFilters() { view().filtersOpen = !view().filtersOpen; },
-  clearFilters() { Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, shown: 60 }); },
+  clearFilters() { if (view().screen === 'analysis') return void Object.assign(view(), { account: '', category: '', openCategory: null }); Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, shown: 60 }); },
   showMore() { view().shown += 100; },
   showAccount({ id }) { actions.go({ id: 'movements' }); view().filterAccount = id; },
   showCategory({ id }) {
@@ -259,7 +259,7 @@ const actions = {
   openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
     const account = view().screen === 'analysis' ? view().account : '';
     actions.go({ id: 'analysis' });
-    Object.assign(view(), { section, flow, at, account, period: 'month', openCategory: null, spread: false });
+    Object.assign(view(), { section, flow, at, account, period: 'month', openCategory: null, category: '', filtersOpen: false, spread: false });
     $('#screen').scrollTop = 0;
   },
   choosePeriod({ id }) { Object.assign(view(), { period: id, openCategory: null }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
@@ -346,6 +346,11 @@ const fields = {
     }
   },
   analysisAccount(input) { view().account = input.value; render(); },
+  analysisCategory(input) {
+    const category = categoryById(input.value);
+    Object.assign(view(), { category: input.value, openCategory: category?.parent_id ?? (category ? category.id : null), ...(category && { flow: category.is_income ? 'Entrata' : 'Spesa' }) });
+    render();
+  },
   row(input) {
     const { table, column } = input.dataset, row = openRow(table), text = input.value.trim(), value = READ[column] ? READ[column](text, row, input) : text;
     if (value === undefined) { toast('Valore non valido'); return render(); }

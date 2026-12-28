@@ -15,7 +15,7 @@ const emptyView = () => ({
   shown: 60,               // how many movements are drawn
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all
-  flow: 'Spesa', account: '', openCategory: null,
+  flow: 'Spesa', account: '', category: '', openCategory: null, // category: also a subcategory
   spread: false,           // expenses that cover several months: false = when paid, true = divided over the months
 });
 

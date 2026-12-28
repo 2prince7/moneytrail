@@ -269,13 +269,11 @@ textarea { font: inherit; }
 .sections [aria-pressed=true] { background: none; color: var(--accent-text); border-color: var(--accent-text); }
 
 /* Account and view of the expenses, side by side */
-.controls:has(.mode) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; } /* same widths as Uscite and Entrate below */
-.controls:has(.mode) > * { grid-column: 1 / -1; min-width: 0; }
-.controls > .field:not(.mode) { grid-column: 1; }
-.controls > .mode { grid-column: 2; }
-.controls .mode .segments { padding: 2px; margin: 5px 0 0; background-color: var(--tint); box-shadow: none; }
-.controls .mode button { padding: 0 2px; font-size: 15px; color: var(--ink); }
-.controls > .hint { margin-top: 8px; }
+.controls > .mode .segments { margin: 0 0 14px; }
+.controls .filters { margin-bottom: 4px; }
+.flows.pair { grid-template-columns: 1fr 1fr; }
+.rows.table.single > li:not(:has(> button)), .rows.table.single:not(.bars) > li:not(.fold) > button { grid-template-columns: 1fr 1fr; }
+.controls > .hint { margin: -6px 0 12px; }
 
 /* Months in a table */
 .rows.table > li:not(:has(> button)), .rows.table:not(.bars) > li:not(.fold) > button { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 6px; width: 100%; text-align: right; }
@@ -432,16 +430,11 @@ textarea { font: inherit; }
   .filters { display: grid; grid-template-columns: 1fr 2fr 2fr; gap: 0 10px; }
 
   .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; align-items: end; margin-top: 16px; }
-  .controls .segments, .controls .field { margin: 0; }
-  .controls .field { grid-column: 3; grid-row: 1; }
-  .controls:has(.mode) { grid-template-columns: 1fr 1fr; gap: 12px 28px; }
-  .controls:has(.mode) > .segments { grid-area: 1 / 1; }
-  .controls:has(.mode) > .period { grid-area: 1 / 2; }
-  .controls:has(.mode) > .field:not(.mode) { grid-area: 2 / 1; }
-  .controls > .mode { grid-area: 2 / 2; }
-  .controls > .hint { margin: 0; }
+  .controls .segments, .controls > .mode .segments { margin: 0; }
+  .controls > .filters, .controls > .hint { grid-column: 1 / -1; margin: 0; }
+  .controls > .filters { grid-template-columns: 1fr 2fr; margin-bottom: 14px; }
+  .controls > .hint { margin-top: 10px; }
   .controls.two { grid-template-columns: 1fr 1fr; }
-  .controls.two .field { grid-column: 2; }
   .pad > .flows { margin: 18px 0; gap: 14px; }
   .pad > .flows > * { padding: 16px; font-size: 14px; }
   .pad > .flows .num { font-size: 24px; }

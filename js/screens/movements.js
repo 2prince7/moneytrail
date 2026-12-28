@@ -88,19 +88,22 @@ export function movementList() {
 const monthLabel = month => { const text = formatDate(month + '-01', { month: 'long', year: 'numeric' }); return text[0].toUpperCase() + text.slice(1); };
 
 // The title with the button and, even when the filters are closed, what is being filtered.
-export function filterBar() {
-  const { search, filterMonth, filterSpread, filterAccount, filterCategory, filtersOpen } = state.view;
-  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche ripartite)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && [categoryById(categoryById(filterCategory)?.parent_id)?.name, categoryById(filterCategory)?.name].filter(Boolean).join(' › ')].filter(Boolean);
-  return `<div class="title-row"><h1>Movimenti</h1><button class="filter-button" data-action="toggleFilters" aria-expanded="${filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button></div>
+export const filterTitle = (title, used) => `<div class="title-row"><h1>${title}</h1><button class="filter-button" data-action="toggleFilters" aria-expanded="${state.view.filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button></div>
     ${used.length ? `<p class="used small"><span>${esc(used.join(' · '))}</span><button class="link" data-action="clearFilters">Togli</button></p>` : ''}`;
+export const categoryPath = id => { const category = categoryById(id); return [categoryById(category?.parent_id)?.name, category?.name].filter(Boolean).join(' › '); };
+export function filterBar() {
+  const { search, filterMonth, filterSpread, filterAccount, filterCategory } = state.view;
+  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche ripartite)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryPath(filterCategory)].filter(Boolean);
+  return filterTitle('Movimenti', used);
 }
 
 // The filter holds one id, of a category or of a subcategory: the second list only shows those of the chosen category.
-export function categoryFilters() {
-  const { filterCategory } = state.view, main = categoryById(filterCategory)?.parent_id ?? filterCategory;
+export const categoryFilters = () => categorySelects('filter', state.view.filterCategory, [['transfers', 'Solo trasferimenti']]);
+export function categorySelects(field, filterCategory, others = []) {
+  const main = categoryById(filterCategory)?.parent_id ?? filterCategory;
   const subs = main && main !== 'transfers' ? subcategories(main) : [];
-  return `<label class="field">Categoria<select data-field="filter" data-column="filterCategory">${options([['', 'Tutte'], ['transfers', 'Solo trasferimenti'], ...mainCategories().map(c => [c.id, c.name])], main)}</select></label>
-    <label class="field">Sottocategoria<select data-field="filter" data-column="filterCategory" data-sub ${subs.length ? '' : 'disabled'}>${options([[main, main && !subs.length ? 'Nessuna' : 'Tutte'], ...subs.map(s => [s.id, s.name])], filterCategory)}</select></label>`;
+  return `<label class="field">Categoria<select data-field="${field}" data-column="filterCategory">${options([['', 'Tutte'], ...others, ...mainCategories().map(c => [c.id, c.name])], main)}</select></label>
+    <label class="field">Sottocategoria<select data-field="${field}" data-column="filterCategory" data-sub ${subs.length ? '' : 'disabled'}>${options([[main, main && !subs.length ? 'Nessuna' : 'Tutte'], ...subs.map(s => [s.id, s.name])], filterCategory)}</select></label>`;
 }
 
 export function movementsScreen() {

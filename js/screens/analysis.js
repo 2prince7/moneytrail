@@ -3,7 +3,7 @@
 import { state, accountById, categoryById, inNetWorth } from '../state.js';
 import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, accountHistory, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
 import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, options, segments, formatDate, today } from '../ui.js';
-import { categoryIcon, ageText, returnParts, gainName } from './movements.js';
+import { categoryIcon, filterTitle, categoryPath, categorySelects, ageText, returnParts, gainName } from './movements.js';
 import { accountIcon } from './home.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
@@ -18,7 +18,7 @@ export function movePeriod(step) {
 }
 
 const SECTIONS = { categories: categoriesSection, trend: trendSection, worth: worthSection };
-export const analysisScreen = () => `<div class="pad"><h1>Analisi</h1>
+export const analysisScreen = () => `<div class="pad">${state.view.section === 'worth' ? '<h1>Analisi</h1>' : `<div id="filter-bar">${filterTitle('Analisi', [state.view.account && accountById(state.view.account)?.name, state.view.category && categoryPath(state.view.category)].filter(Boolean))}</div>`}
   ${segments('chooseSection', [['categories', 'Categorie'], ['trend', 'Andamento'], ['worth', 'Patrimonio']], state.view.section).replace('segments', 'segments sections')}
   ${SECTIONS[state.view.section]()}</div>`;
 
@@ -28,14 +28,22 @@ function periodControls() {
   const { period, at } = state.view, now = thisMonth(), last = period === 'month' ? at >= now : at.slice(0, 4) >= now.slice(0, 4);
   return segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], period) + (period === 'all' ? '' : stepper(period === 'month' ? monthName(at) : at.slice(0, 4), last));
 }
-const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
+const filters = () => !state.view.filtersOpen ? '' : `<div class="filters three"><label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>
+    <div class="grid2">${categorySelects('analysisCategory', state.view.category)}</div></div>`;
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
-const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
+const spreadChoice = () => `<div class="mode">${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
   ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal primo mese coperto.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
 const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 
 // ---------- Categories ----------
+// With a category chosen: its total, the average of a month and how much it weighs on the whole
+function categoryTotals(total) {
+  const { flow, account, spread, period: view } = state.view, period = currentPeriod(), all = flows(period, account, spread), whole = flow === 'Spesa' ? all.spent : all.income;
+  const color = flow === 'Spesa' ? 'minus' : 'plus';
+  return `<div class="flows ${view === 'year' ? '' : 'pair'}"><p>Totale<span class="num ${color}">${moneyShort(total)}</span></p>${view === 'year' ? `<p>Media al mese<span class="num ${color}">${moneyShort(total / monthsOfYear(period))}</span></p>` : ''}
+    <p>Sul totale ${flow === 'Spesa' ? 'uscite' : 'entrate'}<span class="num">${whole ? percent(total, whole) : '–'}</span></p></div>`;
+}
 // In the view of a year: "80,12 € al mese" next to the bar
 const averageText = value => `${Math.abs(value) < 100 ? money(value) : moneyShort(value)}/mese`;
 const barLine = (value, largest, color, months) => months ? `<span class="with-average">${track(value, largest, color)}<span class="dim small num">${averageText(value / months)}</span></span>` : track(value, largest, color);
@@ -48,13 +56,13 @@ function averageMonth(months, income, spent) {
 }
 
 function categoriesSection() {
-  const { flow, account, openCategory, spread } = state.view, period = currentPeriod(), { income, spent } = flows(period, account, spread), list = byCategory(period, flow, account, spread);
+  const { flow, account, category: only, openCategory, spread } = state.view, period = currentPeriod(), { income, spent } = flows(period, account, spread, only), list = byCategory(period, flow, account, spread, only);
   const choice = (id, label, value, color) => `<button data-action="chooseFlow" data-id="${id}" aria-pressed="${flow === id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   const total = flow === 'Spesa' ? spent : income, color = flow === 'Spesa' ? 'var(--out)' : 'var(--in)';
   const months = state.view.period === 'year' ? monthsOfYear(period) : 0;
-  return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
-    <div class="flows two">${choice('Spesa', 'Uscite', spent, 'minus')}${choice('Entrata', 'Entrate', income, 'plus')}</div>
-    ${months && (income || spent) ? averageMonth(months, income, spent) : ''}
+  return `<div class="controls">${filters()}${periodControls()}${spreadChoice()}</div>
+    ${only ? categoryTotals(total) : `<div class="flows two">${choice('Spesa', 'Uscite', spent, 'minus')}${choice('Entrata', 'Entrate', income, 'plus')}</div>`}
+    ${months && !only && (income || spent) ? averageMonth(months, income, spent) : ''}
     ${list.length ? `<ul class="rows bars">${list.map(c => {
       const category = categoryById(c.id), open = openCategory === c.id;
       return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${barLine(c.total, list[0].total, color, months)}</span></button>
@@ -99,23 +107,25 @@ function slicePath(from, to) {
 }
 
 // ---------- Trend ----------
-const steps = () => flowSteps(currentPeriod(), state.view.account, state.view.spread);
+const steps = () => flowSteps(currentPeriod(), state.view.account, state.view.spread, state.view.category);
 const stepName = s => s.period.length === 4 ? s.period : shortMonth(s.period);
 const stepLetter = s => s.period.length === 4 ? s.period : state.view.period === 'month' ? shortMonth(s.period) : monthName(s.period, { month: 'narrow' });
-const stepReadout = s => `<b class="month">${stepName(s)}</b><span>Entrate ${money(s.income)}</span><span>Uscite ${money(s.spent)}</span>`;
+const stepReadout = s => `<b class="month">${stepName(s)}</b>${shownFlows().map(([, name, key]) => `<span>${name} ${money(s[key])}</span>`).join('')}`;
+// Both, or only the one of the chosen category
+const shownFlows = () => [['in', 'Entrate', 'income', 'Entrata'], ['out', 'Uscite', 'spent', 'Spesa']].filter(([, , , kind]) => !state.view.category || kind === state.view.flow);
 
 function trendSection() {
-  const { period, account, spread } = state.view, { income, spent, saved } = flows(currentPeriod(), account, spread), list = steps();
+  const { period, account, spread, category } = state.view, { income, spent, saved } = flows(currentPeriod(), account, spread, category), list = steps(), shown = shownFlows();
   const highest = Math.max(...list.map(s => Math.max(s.income, s.spent))), axis = scale(0, highest), slot = (RIGHT - LEFT) / list.length, width = Math.min(list.length < 3 ? 36 : 18, slot * 0.34);
-  const cells = s => `<b class="month">${stepName(s)}</b><span class="num">${moneyShort(s.income)}</span><span class="num">${moneyShort(s.spent)}</span><span class="num ${tone(s.saved)}">${moneyShort(s.saved)}</span>`;
-  return `<div class="controls">${periodControls()}${accountFilter()}${spreadChoice()}</div>
-    <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>
+  const cells = s => `<b class="month">${stepName(s)}</b>${shown.map(([, , key]) => `<span class="num">${moneyShort(s[key])}</span>`).join('')}${category ? '' : `<span class="num ${tone(s.saved)}">${moneyShort(s.saved)}</span>`}`;
+  return `<div class="controls">${filters()}${periodControls()}${spreadChoice()}</div>
+    ${category ? categoryTotals(shown[0][2] === 'spent' ? spent : income) : `<div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></p></div>`}
     ${highest ? `<div class="columns"><div class="card padded">
-      <div class="legend"><span><i style="background:var(--in)"></i>Entrate</span><span><i style="background:var(--out)"></i>Uscite</span></div>
+      <div class="legend">${shown.map(([color, name]) => `<span><i style="background:var(--${color})"></i>${category ? esc(categoryPath(category)) : name}</span>`).join('')}</div>
       <div class="chart" id="steps"><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate e uscite nel periodo">${grid(axis)}
         <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
-        ${list.map((s, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(s.income))}${bar('out', x + 1, width, axis.y(s.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${stepLetter(s)}</text>`; }).join('')}</svg></div></div>
-    <ul class="rows table"><li class="dim small"><span>${period === 'all' ? 'Anno' : 'Mese'}</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
+        ${list.map((s, i) => { const x = LEFT + slot * i + slot / 2; return `${shown.map(([color, , key], n) => bar(color, category ? x - width / 2 : n ? x + 1 : x - width - 1, width, axis.y(s[key]))).join('')}<text x="${x}" y="${H - 4}" text-anchor="middle">${stepLetter(s)}</text>`; }).join('')}</svg></div></div>
+    <ul class="rows table ${category ? 'single' : ''}"><li class="dim small"><span>${period === 'all' ? 'Anno' : 'Mese'}</span>${shown.map(([, name]) => `<span>${name}</span>`).join('')}${category ? '' : '<span>Risparmio</span>'}</li>
       ${list.filter(s => s.income || s.spent).map(s => `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
     : '<p class="dim" style="padding:0 4px">Nessun movimento in questo periodo.</p>'}`;
 }
