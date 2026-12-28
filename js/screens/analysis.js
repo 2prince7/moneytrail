@@ -31,7 +31,7 @@ function periodControls() {
 const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
 const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
-  ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal mese del pagamento.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
+  ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal primo mese coperto.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
 const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 

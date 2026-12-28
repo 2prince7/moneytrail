@@ -94,6 +94,7 @@ export function categoriesScreen() {
       <button class="main" style="margin-top:16px">Aggiungi categoria</button></form></div></div>`);
 }
 
+const FIRST_MONTHS = [['-3', '3 mesi prima del pagamento'], ['-2', '2 mesi prima del pagamento'], ['-1', 'Mese prima del pagamento'], ['0', 'Mese del pagamento'], ['1', 'Mese dopo il pagamento'], ['2', '2 mesi dopo il pagamento'], ['3', '3 mesi dopo il pagamento']];
 export const describeRecurrence = r => { const [one, many] = UNITS.find(([id]) => id === r.unit); return r.every === 1 ? `Ogni ${one.toLowerCase()}` : `Ogni ${r.every} ${many}`; };
 
 export function recurringScreen() {
@@ -112,6 +113,7 @@ export function recurringScreen() {
           ${edit('recurring_transaction', 'every', 'Ogni', text(r.every, 'inputmode="numeric"'))}${edit('recurring_transaction', 'unit', 'Periodo', at => `<select ${at}>${options(UNITS, r.unit)}</select>`)}</div>
           ${edit('recurring_transaction', 'next_date', 'Prossima data', at => whenInput('date', `${at} min="${today()}"`, r.next_date))}
           ${r.amount < 0 ? edit('recurring_transaction', 'covers_months', 'Mesi coperti da ogni pagamento', text(r.covers_months, 'inputmode="numeric" placeholder="Solo il mese in cui paghi"')) : ''}
+          ${r.covers_months ? edit('recurring_transaction', 'covers_from', 'Primo mese coperto', at => `<select ${at}>${options(FIRST_MONTHS, String(r.covers_from ?? 0))}</select>`) : ''}
           <div class="actions" style="justify-content:flex-end">${state.transactions.some(t => t.recurring_transaction_id === r.id) ? `<button class="link" data-action="toggleArchive" data-table="recurring_transaction">${r.archived_at ? 'Riattiva' : 'Termina'}</button>` : '<button class="link" data-action="deleteRow" data-table="recurring_transaction">Elimina</button>'}</div></div>` : ''}</li>`;
     }).join('')}</ul>`);
 }

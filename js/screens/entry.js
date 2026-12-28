@@ -1,7 +1,7 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
 import { esc, money, readAmount, options, segments, today, formatDate, whenInput } from '../ui.js';
-import { nextOccurrence } from '../figures.js';
+import { nextOccurrence, shiftMonth } from '../figures.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -30,10 +30,19 @@ function accountField(name, label, selected) {
   return dropdown(name, label, shown(accountById(selected)), () => accounts.map(a => option('pickAccount', a.id, a.id === selected, shown(a), `data-name="${name}"`)).join(''));
 }
 
-// "Quota mensile: 62,50 € × 6 mesi" and the next date of a recurring one: updated while typing
-export function shareText({ amount, months }) {
+const monthText = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
+// The first covered month can be a little before or after the payment
+function firstMonths(date) {
+  const paid = (date || today()).slice(0, 7);
+  return [-3, -2, -1, 0, 1, 2, 3].map(step => { const name = monthText(shiftMonth(paid, step)); return [String(step), name[0].toUpperCase() + name.slice(1)]; });
+}
+
+// "Quota mensile: 62,50 € × 6 mesi, da luglio 2026 a dicembre 2026" and the next date of a recurring one: updated while typing
+export function shareText({ amount, months, date, coversFrom }) {
   const value = readAmount(amount), count = Number(months);
-  return value && count >= 2 ? `Quota mensile: ${money(value / count)} × ${count} mesi` : '';
+  if (!value || !Number.isInteger(count) || count < 2 || count > 120) return '';
+  const first = shiftMonth((date || today()).slice(0, 7), +coversFrom), last = shiftMonth(first, count - 1);
+  return `Quota mensile: ${money(value / count)} × ${count} mesi, da ${monthText(first, first.slice(0, 4) === last.slice(0, 4) ? { month: 'long' } : undefined)} a ${monthText(last)}`;
 }
 export function dueText({ date, every, unit }) {
   const count = Number(every);
@@ -60,7 +69,7 @@ export function entryScreen() {
     </div>
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="spread" ${d.spread ? 'checked' : ''}>Copre più mesi</label>
-      ${d.spread ? `${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}<p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
+      ${d.spread ? `<div class="grid2">${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}${field('coversFrom', 'Primo mese coperto', `<select data-draft="coversFrom">${options(firstMonths(d.date), d.coversFrom)}</select>`)}</div><p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>
         <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>` : ''}`}

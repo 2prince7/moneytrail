@@ -87,6 +87,7 @@ create table public.recurring_transaction (
   start_date   date not null,                               -- dates are always counted from here, so the 31st stays the 31st
   next_date    date not null,                               -- next occurrence to confirm
   covers_months smallint,                                   -- copied to every occurrence, see transaction
+  covers_from   smallint not null default 0 check (covers_from between -3 and 3),
   archived_at  timestamptz,                                 -- set = ended
   created_at   timestamptz not null default now(),
   unique (user_id, id),
@@ -111,6 +112,7 @@ create table public.transaction (
   is_opening                boolean not null default false, -- first balance of an account: money already there, not a gain
   is_contribution           boolean not null default false, -- paid in by the payroll: money put in, not a gain
   covers_months             smallint,                       -- expense paid at once for several months, e.g. 6 for an insurance
+  covers_from               smallint not null default 0 check (covers_from between -3 and 3), -- first covered month, counted from the payment: 1 = the month after
   occurred_at               timestamptz not null default now(),
   created_at                timestamptz not null default now(),
   foreign key (user_id, account_id)  references public.account (user_id, id)  on delete restrict,
@@ -221,10 +223,10 @@ begin
   if not found then return; end if;
 
   if p_add then
-    insert into public.transaction (account_id, category_id, recurring_transaction_id, kind, title, amount, covers_months, occurred_at)
+    insert into public.transaction (account_id, category_id, recurring_transaction_id, kind, title, amount, covers_months, covers_from, occurred_at)
     values (r.account_id, r.category_id, r.id,
             case when r.amount < 0 then 'Spesa' else 'Entrata' end::public.transaction_kind,
-            r.title, r.amount, r.covers_months, (r.next_date + time '12:00') at time zone 'Europe/Rome');
+            r.title, r.amount, r.covers_months, r.covers_from, (r.next_date + time '12:00') at time zone 'Europe/Rome');
   end if;
 
   step := case r.unit

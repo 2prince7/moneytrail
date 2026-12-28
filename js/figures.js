@@ -43,8 +43,8 @@ const relevant = (account, spread) => {
   return spread ? rows.flatMap(shares) : rows;
 };
 
-// An expense that covers several months, divided over them from the month of the payment. Months still to come do not count yet.
-export const coveredMonths = t => Array.from({ length: t.covers_months ?? 1 }, (_, i) => shiftMonth(dayKey(t.occurred_at).slice(0, 7), i));
+// An expense that covers several months, divided over them from its first month: covers_from counts from the month of the payment. Months still to come do not count yet.
+export const coveredMonths = t => Array.from({ length: t.covers_months ?? 1 }, (_, i) => shiftMonth(dayKey(t.occurred_at).slice(0, 7), (t.covers_from ?? 0) + i));
 function shares(t) {
   if (!t.covers_months) return [t];
   const total = cents(t.amount), share = Math.trunc(total / t.covers_months), rest = Math.abs(total % t.covers_months); // the first months take the leftover cents

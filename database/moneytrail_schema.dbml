@@ -100,6 +100,7 @@ Table recurring_transaction {
   start_date date [not null, note: 'dates are always counted from here']
   next_date date [not null, note: 'next occurrence to confirm']
   covers_months smallint [note: 'copied to every occurrence']
+  covers_from smallint [not null, default: 0, note: 'copied to every occurrence']
   archived_at timestamptz [note: 'set = ended']
   created_at timestamptz [not null]
   indexes { (user_id, id) [unique] }
@@ -117,6 +118,7 @@ Table transaction {
   note text
   is_contribution boolean [not null, default: false, note: 'only Rettifica: paid in by the payroll, not a gain']
   covers_months smallint [note: 'expense paid at once for several months: spread over them in the analysis']
+  covers_from smallint [not null, default: 0, note: 'first covered month counted from the payment, -3 to 3']
   is_opening boolean [not null, default: false, note: 'only Rettifica: first balance of an account, not a gain']
   occurred_at timestamptz [not null]
   created_at timestamptz [not null]

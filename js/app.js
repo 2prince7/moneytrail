@@ -107,13 +107,13 @@ const readMonths = text => /^\d{1,3}$/.test(text.trim()) && +text >= 2 && +text 
 const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
-  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12',
+  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
     open: null, autoTitle: storage.readAutoTitle() }; // open: the open list, category | subcategory | accountId | toId
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
   return { ...emptyDraft(), id: row.id, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
-    title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12) };
+    title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12), coversFrom: String(row.covers_from ?? 0) };
 }
 
 // With the option on, the title is the name of the chosen category or subcategory.
@@ -148,7 +148,7 @@ function saveEntry() {
   const common = { title: d.title.trim() || null, note: d.note.trim() || null, occurred_at: when.toISOString() };
   const table = transfer ? 'transfer' : 'transaction', value = d.type === 'Spesa' ? -amount : amount;
   const row = transfer ? { ...common, amount, received_amount: received === amount ? null : received, from_account_id: d.accountId, to_account_id: d.toId }
-    : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId, covers_months: covers };
+    : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId, covers_months: covers, covers_from: covers ? +d.coversFrom : 0 };
   let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${KIND_NAMES[d.type]} salvata`;
 
   if (d.id) {
@@ -157,7 +157,7 @@ function saveEntry() {
   } else {
     let recurringId = null, later = false;
     if (d.repeat && !transfer) {
-      const recurring = { id: newId(), account_id: d.accountId, category_id: d.categoryId, title: common.title, amount: value, every, unit: d.unit, start_date: d.date, next_date: d.date, covers_months: covers };
+      const recurring = { id: newId(), account_id: d.accountId, category_id: d.categoryId, title: common.title, amount: value, every, unit: d.unit, start_date: d.date, next_date: d.date, covers_months: covers, covers_from: covers ? +d.coversFrom : 0 };
       later = d.date > today(); // the first one is still to come: it will be confirmed on its day
       if (!later) recurring.next_date = nextOccurrence(recurring);
       state.recurring.push({ ...recurring, archived_at: null });
@@ -321,6 +321,7 @@ document.addEventListener('click', ({ target }) => { if (target.closest('.when')
 const READ = { // text of the field → value of the column. undefined = not valid
   amount: (text, row) => { const value = readAmount(text); return value ? (row.amount < 0 ? -value : value) : undefined; },
   covers_months: text => text ? readMonths(text) : null,
+  covers_from: text => +text,
   every: text => /^[1-9]\d?$/.test(text) ? +text : undefined,
   next_date: text => text || undefined,
   is_income: text => !!text,
@@ -408,7 +409,7 @@ function editDraft(input, finished) {
     if (draft.autoTitle) fillTitle();
     return render();
   }
-  if (['repeat', 'spread'].includes(name) || (name === 'date' && draft.repeat)) return render();
+  if (['repeat', 'spread'].includes(name) || (name === 'date' && (draft.repeat || draft.spread))) return render();
   // a title already used brings back its category
   if (name === 'title' && !draft.id && !draft.categoryId && draft.type !== 'Trasferimento') {
     const before = state.transactions.find(t => t.kind === draft.type && t.title && sameName(t.title, draft.title) && !categoryById(t.category_id)?.archived_at);
