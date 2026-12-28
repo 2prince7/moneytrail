@@ -18,9 +18,12 @@ export function movePeriod(step) {
 }
 
 const SECTIONS = { categories: categoriesSection, trend: trendSection, worth: worthSection };
-export const analysisScreen = () => `<div class="pad">${state.view.section === 'worth' ? '<h1>Analisi</h1>' : `<div id="filter-bar">${filterTitle('Analisi', [state.view.account && accountById(state.view.account)?.name, state.view.category && categoryPath(state.view.category)].filter(Boolean))}</div>`}
+export function analysisScreen() {
+  if (state.view.category && !categoryById(state.view.category)) state.view.category = ''; // deleted meanwhile
+  return `<div class="pad">${state.view.section === 'worth' ? '<h1>Analisi</h1>' : `<div id="filter-bar">${filterTitle('Analisi', [state.view.account && accountById(state.view.account)?.name, state.view.category && categoryPath(state.view.category)].filter(Boolean))}</div>`}
   ${segments('chooseSection', [['categories', 'Categorie'], ['trend', 'Andamento'], ['worth', 'Patrimonio']], state.view.section).replace('segments', 'segments sections')}
   ${SECTIONS[state.view.section]()}</div>`;
+}
 
 // ---------- Controls ----------
 const stepper = (title, last) => `<div class="period"><button data-action="movePeriod" data-step="-1" aria-label="Periodo precedente">‹</button><h2>${title}</h2><button data-action="movePeriod" data-step="1" aria-label="Periodo successivo" ${last ? 'disabled' : ''}>›</button></div>`;
@@ -198,13 +201,16 @@ function apartCards(period) {
   }).join('');
 }
 
-// Lines over the months, with the names of some of them below. The first curve is the one the dot follows.
+// Lines over the months, with the names of some of them below. The first value is the main line, the others are behind it.
 function lineChart(attributes, label, points, values) {
   const all = values.flatMap(of => points.map(of)), axis = scale(Math.min(...all), Math.max(...all)), every = Math.ceil(points.length / 5);
   const [main, ...others] = values.map(of => points.map((p, i) => [pointX(points, i), axis.y(of(p))]));
+  const dataPoints = xy => `data-points="${xy.map(p => p.join()).join(' ')}"`, dot = (xy, name, r) => `<circle class="${name}" cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="${r}"/>`;
+  // two lines on top of each other: the one behind is wider, so both can be seen
+  const close = xy => xy.every(([, y], i) => Math.abs(y - main[i][1]) < 4);
   return `<div class="chart" ${attributes}><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid(axis)}
-      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>${others.map(xy => `<path class="curve paid" d="${curve(xy)}"/>`).join('')}<path class="curve main" d="${curve(main)}" data-points="${main.map(p => p.join()).join(' ')}"/>
-      <circle cx="${main.at(-1)[0]}" cy="${main.at(-1)[1]}" r="6"/>
+      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>${others.map(xy => `<path class="curve paid ${close(xy) ? 'close' : ''}" d="${curve(xy)}" ${dataPoints(xy)}/>`).join('')}<path class="curve" d="${curve(main)}" ${dataPoints(main)}/>
+      ${others.map(xy => dot(xy, 'paid', close(xy) ? 11 : 6)).join('')}${dot(main, '', 6)}
       ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${main[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div>`;
 }
 
@@ -222,15 +228,18 @@ function accountPoints(id) {
 }
 function accountChart(account) {
   const points = accountPoints(account.id);
-  return points.length < 2 ? '' : `<div class="legend"><span><i style="background:var(--in)"></i>Valore</span><span><i style="background:var(--paid)"></i>Versato</span></div>
+  return points.length < 2 ? '<p class="dim small">Grafico disponibile dal secondo mese di dati.</p>' : `<div class="legend"><span><i style="background:var(--in)"></i>Valore</span><span><i style="background:var(--paid)"></i>Versato</span></div>
     ${lineChart(`data-account="${account.id}"`, 'Valore e versato alla fine di ogni mese', points, [p => p.value, p => p.paid])}`;
 }
 const accountReadout = (p, account) => `<b class="month">${shortMonth(p.month)}</b><span>Valore ${money(p.value)}</span><span>Versato ${money(p.paid)}</span><span>${gainName(account)} ${signed(sum([p.value, -p.paid]))}</span>`;
 
 function moveDot(chart, i) {
-  const dot = chart.querySelector('circle'), [cx, cy] = chart.querySelector('.curve.main').dataset.points.split(' ').at(i).split(',');
-  dot.setAttribute('cx', cx);
-  dot.setAttribute('cy', cy);
+  const dots = chart.querySelectorAll('circle');
+  chart.querySelectorAll('.curve').forEach((line, n) => { // same order as the dots
+    const [cx, cy] = line.dataset.points.split(' ').at(i).split(',');
+    dots[n].setAttribute('cx', cx);
+    dots[n].setAttribute('cy', cy);
+  });
 }
 
 // A small label with the values follows the finger or the mouse.

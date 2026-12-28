@@ -178,6 +178,8 @@ function saveEntry() {
 }
 
 // ---------- Button actions ----------
+// The analysis of one category starts with its subcategories in sight
+const filteredCategory = () => { const category = categoryById(view().category); return category?.parent_id ?? category?.id ?? null; };
 const actions = {
   undo: runUndo,
   logout() { flushDelete(); db.auth.signOut({ scope: 'local' }); },
@@ -196,7 +198,7 @@ const actions = {
     Object.assign(view(), { back: view().screen, screen: 'entry', draft: draftFrom(row, !!transfer) });
   },
   toggleFilters() { view().filtersOpen = !view().filtersOpen; },
-  clearFilters() { if (view().screen === 'analysis') return void Object.assign(view(), { account: '', category: '', openCategory: null }); Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, shown: 60 }); },
+  clearFilters() { if (view().screen === 'analysis') return void Object.assign(view(), { account: '', category: '', openCategory: null, ...(view().category && { flow: 'Spesa' }) }); Object.assign(view(), { search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, shown: 60 }); },
   showMore() { view().shown += 100; },
   showAccount({ id }) { actions.go({ id: 'movements' }); view().filterAccount = id; },
   showCategory({ id }) {
@@ -251,10 +253,10 @@ const actions = {
   // From the trend: a year opens its months, a month opens its categories
   openStep({ id }) {
     const now = today().slice(0, 7), at = id.length === 4 ? `${id}-${view().at.slice(5)}` : id;
-    Object.assign(view(), { at: at > now ? now : at, openCategory: null }, id.length === 4 ? { period: 'year' } : { period: 'month', section: 'categories' });
+    Object.assign(view(), { at: at > now ? now : at, openCategory: filteredCategory() }, id.length === 4 ? { period: 'year' } : { period: 'month', section: 'categories' });
     $('#screen').scrollTop = 0;
   },
-  chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: null }); $('#screen').scrollTop = 0; },
+  chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: id === 'worth' ? null : filteredCategory() }); $('#screen').scrollTop = 0; },
   // from the Home or from one month of the trend: always starts from a known period
   openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
     const account = view().screen === 'analysis' ? view().account : '';
@@ -262,7 +264,7 @@ const actions = {
     Object.assign(view(), { section, flow, at, account, period: 'month', openCategory: null, category: '', filtersOpen: false, spread: false });
     $('#screen').scrollTop = 0;
   },
-  choosePeriod({ id }) { Object.assign(view(), { period: id, openCategory: null }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
+  choosePeriod({ id }) { Object.assign(view(), { period: id, openCategory: view().section === 'worth' ? null : filteredCategory() }); if (view().at > today().slice(0, 7)) view().at = today().slice(0, 7); },
   movePeriod({ step }) { movePeriod(+step); view().openCategory = null; },
   chooseSpread({ id }) { view().spread = !!id; },
   chooseFlow({ id }) { Object.assign(view(), { flow: id, openCategory: null }); },
@@ -348,7 +350,8 @@ const fields = {
   analysisAccount(input) { view().account = input.value; render(); },
   analysisCategory(input) {
     const category = categoryById(input.value);
-    Object.assign(view(), { category: input.value, openCategory: category?.parent_id ?? (category ? category.id : null), ...(category && { flow: category.is_income ? 'Entrata' : 'Spesa' }) });
+    Object.assign(view(), { category: input.value, flow: category?.is_income ? 'Entrata' : 'Spesa' });
+    view().openCategory = filteredCategory();
     render();
   },
   row(input) {

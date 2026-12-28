@@ -239,7 +239,9 @@ textarea { font: inherit; }
 .chart .curve.paid { stroke: var(--paid); stroke-width: 3; }
 .parts .chart { margin-bottom: 10px; }
 .parts .tip { padding: 8px 12px; }
+.chart .curve.close { stroke-width: 10; }
 .chart circle { fill: var(--in); stroke: var(--card); stroke-width: 3; }
+.chart circle.paid { fill: var(--paid); }
 .tip { width: max-content; position: absolute; z-index: 1; top: 0; display: grid; padding: 8px 12px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .columns .rows { margin-bottom: 14px; }
 .month { display: inline-block; }
