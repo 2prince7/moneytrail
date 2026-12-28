@@ -1,8 +1,8 @@
 // Analysis, from the general to the detail. Three sections:
 // categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
 import { state, categoryById, inNetWorth } from '../state.js';
-import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, periodEnd, sum, shiftMonth } from '../figures.js';
-import { esc, money, moneyShort, signed, signedPercent, tone, options, segments, formatDate, today } from '../ui.js';
+import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
+import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, options, segments, formatDate, today } from '../ui.js';
 import { categoryIcon, ageText, returnParts, gainName } from './movements.js';
 import { accountIcon } from './home.js';
 
@@ -167,18 +167,24 @@ function accountRows(accounts, period) {
 }
 const shownAccounts = test => state.accounts.filter(a => test(a) && (!a.archived_at || Math.abs(balances().get(a.id)) >= 0.01));
 const sectionTitle = (name, value) => `<div class="heading section"><h2>${name}</h2>${value}</div>`;
-function returnsCard(period) {
-  const accounts = shownAccounts(a => a.tracks_return && inNetWorth(a)), gain = sum(accounts.map(a => accountReturn(a.id, period).gain));
-  return accounts.length ? sectionTitle('Rendimento', `<span class="num ${tone(gain)}">${signed(gain)}</span>`) + accountRows(accounts, period) : '';
+// The return of a whole section, next to its title: "+824,14 € · +7,15%"
+function totalReturn(accounts, period) {
+  const followed = accounts.filter(a => a.tracks_return), returns = followed.map(a => accountReturn(a.id, period));
+  const gain = sum(returns.map(r => r.gain)), invested = sum(returns.flatMap(r => [r.start, r.deposits, r.flows])), known = followed.every(returnKnown);
+  if (!followed.length) { const values = balances(periodEnd(period)); return `<span class="num">${money(sum(accounts.map(a => values.get(a.id))))}</span>`; }
+  return `<span class="num ${known ? tone(gain) : ''}">${signed(gain)}${known && invested >= 0.01 ? ` · ${returnPercent(gain / invested)}` : ''}</span>`;
 }
-const APART_INFO = `<p>Conti esclusi dal patrimonio, perché di norma non sono disponibili subito.</p>
-  <p>Non entrano nel totale in Home, nella torta, nel grafico nel tempo, in entrate e uscite.</p><p>Per includerli: Impostazioni &gt; Conti &gt; Tipi di conto, attiva "Conta nel patrimonio".</p>`;
+function returnsCard(period) {
+  const accounts = shownAccounts(a => a.tracks_return && inNetWorth(a));
+  return accounts.length ? sectionTitle('Rendimento', totalReturn(accounts, period)) + accountRows(accounts, period) : '';
+}
+const APART_INFO = `<p>Conti esclusi dal conteggio del patrimonio.</p>
+  <p>Per includerli: Impostazioni &gt; Conti &gt; Tipi di conto, attiva "Conta nel patrimonio".</p>`;
 // One section for each type that does not count in the net worth, e.g. the pension fund
 function apartCards(period) {
-  const values = balances(periodEnd(period));
   return state.accountTypes.filter(t => !t.in_net_worth).map(t => {
     const accounts = shownAccounts(a => a.account_type_id === t.id);
-    return accounts.length ? `<details class="info section"><summary aria-label="${esc(t.name)}: perché è separata"><h2>${esc(t.name)}</h2><i class="mark">i</i><span class="num">${money(sum(accounts.map(a => values.get(a.id))))}</span></summary><div class="small">${APART_INFO}</div></details>${accountRows(accounts, period)}` : '';
+    return accounts.length ? `<details class="info section"><summary aria-label="${esc(t.name)}: perché è separata"><h2>${esc(t.name)}</h2><i class="mark">i</i>${totalReturn(accounts, period)}</summary><div class="small">${APART_INFO}</div></details>${accountRows(accounts, period)}` : '';
   }).join('');
 }
 
