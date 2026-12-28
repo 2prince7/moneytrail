@@ -31,7 +31,7 @@ function periodControls() {
 const accountFilter = () => `<label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>`;
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
 const spreadChoice = () => `<div class="field mode">Spese${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
-  ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono divise tra quei mesi.' : 'Nessuna spesa copre più mesi: attiva l\'opzione quando la aggiungi o la modifichi.'}</p>` : ''}`;
+  ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal mese del pagamento.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
 const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 
@@ -158,8 +158,8 @@ function returnsCard(period) {
   const accounts = shownAccounts(a => a.tracks_return && inNetWorth(a)), gain = sum(accounts.map(a => accountReturn(a.id, period).gain));
   return accounts.length ? sectionTitle('Rendimento', `<span class="num ${tone(gain)}">${signed(gain)}</span>`) + accountRows(accounts, period) : '';
 }
-const APART_INFO = `<p>Questi soldi sono tuoi, ma non contano nel patrimonio, perché di solito non puoi usarli subito.</p>
-  <p>Per questo li vedi solo qui: non sono nella Home, nella torta, nel grafico del patrimonio e nelle entrate e uscite.</p><p>Per cambiarlo: Impostazioni, Conti, Tipi di conto.</p>`;
+const APART_INFO = `<p>Conti esclusi dal patrimonio, perché di norma non sono disponibili subito.</p>
+  <p>Non entrano nel totale in Home, nella torta, nel grafico nel tempo, in entrate e uscite.</p><p>Per includerli: Impostazioni &gt; Conti &gt; Tipi di conto, attiva "Conta nel patrimonio".</p>`;
 // One section for each type that does not count in the net worth, e.g. the pension fund
 function apartCards(period) {
   const values = balances(periodEnd(period));

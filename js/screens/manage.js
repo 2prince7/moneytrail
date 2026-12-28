@@ -26,28 +26,28 @@ const column = (table, name) => `name="${name}" data-field="row" data-table="${t
 const footer = (table, row, used) => `<div class="actions" style="justify-content:space-between">
   <span class="actions" style="margin:0"><button class="ghost" data-action="moveRow" data-table="${table}" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="${table}" data-step="1" aria-label="Sposta giù">↓</button></span>
   ${used ? `<button class="link" data-action="toggleArchive" data-table="${table}">${row.archived_at ? 'Riattiva' : 'Archivia'}</button>` : `<button class="link" data-action="deleteRow" data-table="${table}">Elimina</button>`}</div>
-  ${used && !row.archived_at ? '<p class="dim small" style="margin-top:8px">Se archivi, i movimenti passati restano, ma non lo trovi più tra le scelte quando aggiungi.</p>' : ''}`;
+  ${used && !row.archived_at ? '<p class="dim small" style="margin-top:8px">Archiviando, i movimenti registrati restano nelle analisi. La voce non è più selezionabile nei nuovi movimenti.</p>' : ''}`;
 
 const checkbox = (table, name, label, on) => `<label class="check"><input type="checkbox" data-field="row" data-table="${table}" data-column="${name}" ${on ? 'checked' : ''}>${label}</label>`;
 const typeOptions = selected => options(state.accountTypes.map(t => [t.id, t.name]), selected);
 
 // Behind the (i) next to "Versamenti indiretti"
 const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionano i versamenti indiretti"><i class="mark">i</i></summary><div class="small">
-  <p>Attivalo quando i soldi arrivano senza passare da un altro tuo conto. È il caso del fondo pensione, che riceve i contributi dalla busta paga.</p>
-  <p>Quando aggiorni il valore scrivi due numeri, che copi dal fondo:</p>
-  <ul><li><b>Valore di oggi:</b> quanto vale adesso.</li><li><b>Totale contributi:</b> tutto ciò che è stato versato dall'inizio, cioè la tua quota, quella dell'azienda e il TFR.</li></ul>
-  <p>L'app calcola il resto:</p>
-  <ul><li><b>Versamenti del periodo:</b> il nuovo totale meno quello precedente.</li><li><b>Rendimento:</b> il valore meno il totale dei contributi.</li></ul>
-  <p>Per esempio, con un valore di 1.050 € e 1.000 € di contributi il rendimento è +50 €.</p>
-  <p>Se non scrivi il totale, vedi solo la crescita, perché l'app non può sapere quanta parte è un nuovo versamento.</p>
-  <p>Se è spento, l'app usa i trasferimenti che registri tu.</p></div></details>`;
+  <p>Per conti alimentati dall'esterno, senza trasferimenti da altri tuoi conti. Esempio: fondo pensione con contributi in busta paga.</p>
+  <p>A ogni aggiornamento inserisci due dati, presi dall'estratto del fondo:</p>
+  <ul><li><b>Valore di oggi:</b> controvalore attuale della posizione.</li><li><b>Totale contributi:</b> somma dei versamenti dall'inizio (quota tua, quota azienda, TFR).</li></ul>
+  <p>L'app calcola:</p>
+  <ul><li><b>Versamenti del periodo:</b> nuovo totale contributi − totale precedente.</li><li><b>Rendimento:</b> valore di oggi − totale contributi.</li></ul>
+  <p>Esempio: valore 1.050 €, contributi 1.000 €, rendimento +50 €.</p>
+  <p>Senza il totale contributi viene mostrata solo la crescita, che comprende rendimento e nuovi versamenti.</p>
+  <p>Se disattivato, i versamenti sono i trasferimenti registrati verso il conto.</p></div></details>`;
 
 function typeItem(t) {
   const used = state.accounts.filter(a => a.account_type_id === t.id);
   return `<li class="fold">${fold(t, `${swatch(t.color)}<span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
     ${state.view.openId === t.id ? `<div><div class="grid2">${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}${colorChoice(t.color, column('account_type', 'color'), TYPE_COLORS)}</div>
       ${checkbox('account_type', 'in_net_worth', 'Conta nel patrimonio', t.in_net_worth)}
-      <p class="dim small" style="margin-top:4px">Se lo spegni, questi conti si vedono solo in Analisi, nella sezione Patrimonio.</p>
+      <p class="dim small" style="margin-top:4px">Se disattivato, i conti di questo tipo sono esclusi da Home, patrimonio, entrate e uscite. Il saldo resta visibile in Analisi &gt; Patrimonio.</p>
       <div class="actions" style="justify-content:space-between"><span class="actions" style="margin:0"><button class="ghost" data-action="moveRow" data-table="account_type" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="account_type" data-step="1" aria-label="Sposta giù">↓</button></span>
         ${used.length ? '' : '<button class="link" data-action="deleteRow" data-table="account_type">Elimina</button>'}</div></div>` : ''}</li>`;
 }
@@ -59,10 +59,10 @@ export function accountsScreen() {
       ${state.view.openId === a.id ? `<div>${edit('account', 'name', 'Nome', text(a.name, 'maxlength="60"'))}
         <div class="grid2">${edit('account', 'account_type_id', 'Tipo di conto', at => `<select ${at}>${typeOptions(a.account_type_id)}</select>`)}${colorChoice(a.color, column('account', 'color'))}</div>
         ${checkbox('account', 'tracks_return', 'Segui il rendimento', a.tracks_return)}
-        <p class="dim small" style="margin-top:4px">Per investimenti e conti con interessi: aggiorni il valore e l'app separa i versamenti dal rendimento.</p>
+        <p class="dim small" style="margin-top:4px">Per investimenti e conti con interessi. Le variazioni di valore sono registrate come rendimento, separate dai versamenti.</p>
         ${a.tracks_return ? `<div class="with-info">${checkbox('account', 'indirect_deposits', 'Versamenti indiretti', a.indirect_deposits)}${INDIRECT_INFO}</div>` : ''}
         <label class="field">${a.tracks_return ? 'Valore attuale' : 'Saldo reale'}<input data-field="realBalance" inputmode="text" autocomplete="off" value="${amountText(values.get(a.id))}"></label>
-        <p class="dim small" style="margin-top:6px">${a.indirect_deposits ? 'Per indicare anche i contributi, aggiornalo da Analisi, nella sezione Patrimonio.' : a.tracks_return ? 'Se lo cambi, la differenza viene registrata come rendimento.' : 'Se lo cambi, la differenza viene registrata come rettifica e non entra nelle analisi.'}</p>
+        <p class="dim small" style="margin-top:6px">${a.indirect_deposits ? 'La differenza viene registrata come crescita. Per aggiornare anche i contributi: Analisi &gt; Patrimonio, apri il conto e tocca "Aggiorna valore".' : a.tracks_return ? 'La differenza rispetto al valore precedente viene registrata come rendimento.' : 'La differenza viene registrata come rettifica: modifica il patrimonio, ma non entra in entrate e uscite.'}</p>
         ${footer('account', a, accountUsed(a.id))}</div>` : ''}</li>`).join('')}</ul>
     <h2 class="section">Tipi di conto</h2><ul class="rows">${state.accountTypes.map(typeItem).join('')}</ul>
     <form class="inline new-type" data-form="newType"><input id="new-type-name" maxlength="40" autocomplete="off" aria-label="Nuovo tipo di conto" placeholder="Nuovo tipo di conto"><button class="ghost">Aggiungi</button></form></div>
@@ -98,11 +98,11 @@ export const describeRecurrence = r => { const [one, many] = UNITS.find(([id]) =
 
 export function recurringScreen() {
   const list = [...state.recurring].sort((a, b) => byArchived(a, b) || a.next_date.localeCompare(b.next_date));
-  if (!list.length) return page('Ricorrenti', '<p style="margin-top:12px">Qui trovi abbonamenti, affitto, stipendio e tutto ciò che si ripete. Per aggiungerne uno, tocca + e attiva "Si ripete".</p>');
+  if (!list.length) return page('Ricorrenti', '<p style="margin-top:12px">Nessuna voce ricorrente. Per crearne una (abbonamento, affitto, stipendio), tocca + e attiva "Si ripete".</p>');
   const monthly = active(list).map(monthlyAmount), income = sum(monthly.filter(v => v > 0)), spent = -sum(monthly.filter(v => v < 0)), net = sum([income, -spent]);
   return page('Ricorrenti', `<div class="card padded this-month" style="margin-top:16px"><h2>In un mese</h2>
       <div class="flows"><p>Entrate<span class="num plus">${moneyShort(income)}</span></p><p>Uscite<span class="num minus">${moneyShort(spent)}</span></p><p>Differenza<span class="num ${tone(net)}">${moneyShort(net)}</span></p></div></div>
-    <p class="dim" style="margin:10px 4px 16px">Quando arriva il giorno, le confermi dalla Home. Per aggiungerne una, tocca + e attiva "Si ripete".</p>
+    <p class="dim" style="margin:10px 4px 16px">Alla scadenza ogni voce compare in Home e viene registrata solo dopo la conferma. Per crearne una, tocca + e attiva "Si ripete".</p>
     <ul class="rows">${list.map(r => {
       const category = categoryById(r.category_id);
       return `<li class="fold">${fold(r, `${categoryIcon(category)}<span class="${r.archived_at ? 'dim' : ''}"><b>${esc(r.title || category?.name)}</b><span class="dim small">${r.archived_at ? 'Terminata' : `${describeRecurrence(r)} · prossima il ${formatDate(r.next_date)}`}${r.archived_at || (r.every === 1 && r.unit === 'Mese') ? '' : ` · ${signed(monthlyAmount(r))} al mese`}</span></span>${amountOf(r.amount)}`)}

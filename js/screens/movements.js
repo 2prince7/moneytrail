@@ -50,7 +50,7 @@ export function returnParts(account, period) {
   const wholeStory = !period && account.indirect_deposits && account.contributions_updated_at;
   return (wholeStory ? part('Contributi versati', money(sum([start, deposits]))) : part('Valore iniziale', money(start)) + part(account.indirect_deposits ? 'Contributi' : 'Versamenti', signed(deposits))) + (flows ? part('Entrate e uscite', signed(flows)) : '')
     + part(gainName(account), signed(gain), returnKnown(account) ? tone(gain) : '') + (period ? part('Valore finale', money(end)) : '')
-    + (returnKnown(account) ? '' : '<p class="dim small">La crescita può comprendere nuovi contributi. Per vedere il rendimento, aggiorna il valore scrivendo anche il totale dei contributi.</p>');
+    + (returnKnown(account) ? '' : '<p class="dim small">Crescita = rendimento + eventuali nuovi contributi. Per calcolare il solo rendimento, aggiorna il valore indicando anche il totale contributi.</p>');
 }
 
 // On top of the movements of an account that tracks its return

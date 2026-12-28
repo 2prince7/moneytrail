@@ -39,7 +39,7 @@ export function dueText({ date, every, unit }) {
   const count = Number(every);
   if (!date || !Number.isInteger(count) || count < 1 || count > 99) return '';
   const first = date > today(), due = first ? date : nextOccurrence({ start_date: date, next_date: date, every: count, unit });
-  return `${first ? 'Prima' : 'Prossima'} scadenza: ${formatDate(due, { day: 'numeric', month: 'long', year: 'numeric' })}, da confermare`;
+  return `${first ? 'Prima' : 'Prossima'} scadenza: ${formatDate(due, { day: 'numeric', month: 'long', year: 'numeric' })}, da confermare in Home`;
 }
 
 export function entryScreen() {
@@ -51,7 +51,7 @@ export function entryScreen() {
     ${adjustment || (d.id && transfer) ? '' : segments('chooseType', d.id ? TYPES.slice(0, 2) : TYPES, d.type)}
     <div class="amount ${{ Spesa: 'minus', Entrata: 'plus' }[d.type] ?? ''}"><input id="amount" data-draft="amount" inputmode="${adjustment ? 'text' : 'decimal'}" autocomplete="off" aria-label="Importo in euro" placeholder="0" value="${esc(d.amount)}"><span>€</span></div>
     <div class="grid2 lists">${transfer ? accountField('accountId', 'Dal conto', d.accountId) + accountField('toId', 'Al conto', d.toId) : (adjustment ? '' : categoryFields(d)) + accountField('accountId', 'Conto', d.accountId)}</div>
-    ${transfer ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale all'importo" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">Compilalo solo se non coincide con l\'importo inviato.</p>' : ''}
+    ${transfer ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale all'importo" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">Da compilare solo se diverso dall\'importo inviato. La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}
     ${field('title', 'Titolo', `<input id="title" data-draft="title" list="titles" maxlength="120" autocomplete="off" placeholder="${d.autoTitle ? 'Nome della categoria' : 'Facoltativo'}" value="${esc(d.title)}">`)}<datalist id="titles">${titles.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
     ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
     <div class="grid2">
