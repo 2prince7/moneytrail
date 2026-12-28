@@ -81,3 +81,10 @@ export const COLORS = [
   ['#8a6bb0', 'Viola'], ['#4a68a8', 'Blu'], ['#4b93b5', 'Azzurro'], ['#1f7a80', 'Petrolio'],
   ['#8b6b55', 'Marrone'], ['#6b7772', 'Grigio'],
 ];
+
+// For the types of account: shades of the green of the app, far enough from each other in the ring of the net worth
+export const TYPE_COLORS = [
+  ['#176b51', 'Verde'], ['#9ad3bd', 'Acqua'], ['#4aa98a', 'Menta'], ['#2c7f8c', 'Petrolio'],
+  ['#7fb4bd', 'Laguna'], ['#7d9a55', 'Salvia'], ['#b9cc8f', 'Tiglio'], ['#7d918a', 'Grigio verde'],
+];
+export const colorName = color => [...COLORS, ...TYPE_COLORS].find(([code]) => code === color)?.[1];

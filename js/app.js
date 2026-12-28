@@ -3,13 +3,13 @@
 import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories, accountUsed } from './state.js';
 import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, signed, toast, hideToast, runUndo, whenText } from './ui.js';
 import { balances, accountReturn, nextOccurrence } from './figures.js';
-import { COLORS } from './choices.js';
+import { TYPE_COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList, filterBar } from './screens/movements.js';
-import { entryScreen, shareText } from './screens/entry.js';
+import { entryScreen, shareText, dueText } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
@@ -401,6 +401,7 @@ function editDraft(input, finished) {
     $('#auto-title').checked = false;
   }
   if ($('#share')) $('#share').textContent = shareText(draft);
+  if ($('#due')) $('#due').textContent = dueText(draft);
   if (!finished) return;
   if (name === 'autoTitle') {
     storage.writeAutoTitle(draft.autoTitle);
@@ -446,7 +447,7 @@ const forms = {
     if (!name) return toast('Scrivi il nome del tipo di conto');
     if (nameTaken('account_type', {}, name)) return toast('Questo tipo esiste già');
     // used by the chart of the net worth
-    const color = COLORS.map(([code]) => code).find(code => !state.accountTypes.some(t => t.color === code)) ?? COLORS[0][0];
+    const color = TYPE_COLORS.map(([code]) => code).find(code => !state.accountTypes.some(t => t.color === code)) ?? TYPE_COLORS[0][0];
     const row = { id: newId(), name, color, in_net_worth: true, sort_order: Math.max(0, ...state.accountTypes.map(t => t.sort_order)) + 1 };
     state.accountTypes.push(row);
     db.insertRow('account_type', { ...row });

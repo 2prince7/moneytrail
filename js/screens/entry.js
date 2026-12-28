@@ -1,6 +1,7 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, money, readAmount, options, segments, today, whenInput } from '../ui.js';
+import { esc, money, readAmount, options, segments, today, formatDate, whenInput } from '../ui.js';
+import { nextOccurrence } from '../figures.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -29,10 +30,16 @@ function accountField(name, label, selected) {
   return dropdown(name, label, shown(accountById(selected)), () => accounts.map(a => option('pickAccount', a.id, a.id === selected, shown(a), `data-name="${name}"`)).join(''));
 }
 
-// "Con Ripartito, in Analisi pesa 62,50 € al mese": updated while typing
+// "Quota mensile: 62,50 € × 6 mesi" and the next date of a recurring one: updated while typing
 export function shareText({ amount, months }) {
   const value = readAmount(amount), count = Number(months);
-  return value && count >= 2 ? `È un solo pagamento, ma in Analisi con Ripartito pesa ${money(value / count)} al mese.` : 'È un solo pagamento, ma in Analisi con Ripartito viene diviso tra i mesi.';
+  return value && count >= 2 ? `Quota mensile: ${money(value / count)} × ${count} mesi` : '';
+}
+export function dueText({ date, every, unit }) {
+  const count = Number(every);
+  if (!date || !Number.isInteger(count) || count < 1 || count > 99) return '';
+  const first = date > today(), due = first ? date : nextOccurrence({ start_date: date, next_date: date, every: count, unit });
+  return `${first ? 'Prima' : 'Prossima'} scadenza: ${formatDate(due, { day: 'numeric', month: 'long', year: 'numeric' })}, da confermare`;
 }
 
 export function entryScreen() {
@@ -56,7 +63,7 @@ export function entryScreen() {
       ${d.spread ? `${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}<p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>
-        <p class="dim small" style="margin-top:8px">${d.date > today() ? 'La troverai nella Home da confermare quando arriva il giorno.' : 'Questa viene salvata subito. Le prossime le troverai nella Home, da confermare.'}</p>` : ''}`}
+        <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>` : ''}`}
     <button class="main" style="margin-top:22px">Salva</button>
     ${d.id ? '<p class="apart"><button type="button" class="link" data-action="deleteMovement">Elimina</button></p>' : ''}</form>`;
 }

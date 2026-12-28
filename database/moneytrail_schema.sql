@@ -30,7 +30,7 @@ create table public.account_type (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name          text not null check (btrim(name) <> ''),
-  color         text not null default '#3fa58a' check (color ~ '^#[0-9a-f]{6}$'),
+  color         text not null default '#176b51' check (color ~ '^#[0-9a-f]{6}$'),
   in_net_worth  boolean not null default true,              -- false = kept apart, e.g. a pension fund
   sort_order    smallint not null default 1,
   created_at    timestamptz not null default now(),
@@ -248,10 +248,10 @@ as $$
 begin
   if exists (select 1 from public.category) or exists (select 1 from public.account) then return; end if;
   insert into public.account_type (name, color, in_net_worth, sort_order) values
-    ('Liquidità',    '#3fa58a', true,  1),
-    ('Riserva',      '#c7943a', true,  2),
-    ('Investimenti', '#8a6bb0', true,  3),
-    ('Previdenza',   '#4a68a8', false, 4);
+    ('Liquidità',    '#176b51', true,  1),
+    ('Riserva',      '#9ad3bd', true,  2),
+    ('Investimenti', '#4aa98a', true,  3),
+    ('Previdenza',   '#2c7f8c', false, 4);
   insert into public.account (name, account_type_id)
     select 'Contanti', id from public.account_type where name = 'Liquidità';
   insert into public.category (name, icon, color, is_income, sort_order) values

@@ -4,7 +4,7 @@ import { balances, sum, monthlyAmount } from '../figures.js';
 import { esc, tone, signed, backTo, money, moneyShort, options, amountText, formatDate, today, whenInput } from '../ui.js';
 import { categoryIcon, amountOf } from './movements.js';
 import { accountIcon } from './home.js';
-import { ICONS, iconLabel, iconSvg, COLORS } from '../choices.js';
+import { ICONS, iconLabel, iconSvg, COLORS, TYPE_COLORS, colorName } from '../choices.js';
 
 const byArchived = (a, b) => !!a.archived_at - !!b.archived_at;
 const page = (title, content) => `<div class="pad">${backTo('settings', 'Impostazioni')}<h1>${title}</h1>${content}</div>`;
@@ -14,11 +14,11 @@ const text = (value, extra = '') => attributes => `<input ${attributes} ${extra}
 
 // A list that opens on a set of icons or colors. "attributes" go on every option.
 const swatch = color => `<i class="swatch" style="background:${esc(color)}"></i>`;
-const colorShown = color => `${swatch(color)}<span>${COLORS.find(([code]) => code === color)?.[1] ?? 'Attuale'}</span>`;
+const colorShown = color => `${swatch(color)}<span>${colorName(color) ?? 'Attuale'}</span>`;
 const iconShown = name => iconSvg(name) ? `${iconSvg(name)}<span>${iconLabel(name)}</span>` : '<span>Iniziale del nome</span>';
 const choice = (label, shown, list, value, attributes) => `<div class="field">${label}<details class="choice"><summary>${shown(value)}</summary><div class="set">${list.map(id =>
-  `<label title="${id ? (iconLabel(id) ?? COLORS.find(([code]) => code === id)?.[1]) : 'Iniziale del nome'}"><input type="radio" ${attributes} value="${id}" ${id === (value ?? '') ? 'checked' : ''}><span class="shown">${shown(id)}</span></label>`).join('')}</div></details></div>`;
-const colorChoice = (value, attributes) => choice('Colore', colorShown, COLORS.map(([code]) => code), value, attributes);
+  `<label title="${id ? (iconLabel(id) ?? colorName(id)) : 'Iniziale del nome'}"><input type="radio" ${attributes} value="${id}" ${id === (value ?? '') ? 'checked' : ''}><span class="shown">${shown(id)}</span></label>`).join('')}</div></details></div>`;
+const colorChoice = (value, attributes, colors = COLORS) => choice('Colore', colorShown, colors.map(([code]) => code), value, attributes);
 const iconChoice = (value, attributes) => choice('Icona', iconShown, ['', ...ICONS], value, attributes);
 const column = (table, name) => `name="${name}" data-field="row" data-table="${table}" data-column="${name}"`;
 
@@ -44,8 +44,8 @@ const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionan
 
 function typeItem(t) {
   const used = state.accounts.filter(a => a.account_type_id === t.id);
-  return `<li class="fold">${fold(t, `<span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
-    ${state.view.openId === t.id ? `<div>${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}
+  return `<li class="fold">${fold(t, `${swatch(t.color)}<span><b>${esc(t.name)}</b><span class="dim small">${used.map(a => esc(a.name)).join(', ') || 'Nessun conto'}${t.in_net_worth ? '' : ' · Fuori dal patrimonio'}</span></span>`)}
+    ${state.view.openId === t.id ? `<div><div class="grid2">${edit('account_type', 'name', 'Nome', text(t.name, 'maxlength="40"'))}${colorChoice(t.color, column('account_type', 'color'), TYPE_COLORS)}</div>
       ${checkbox('account_type', 'in_net_worth', 'Conta nel patrimonio', t.in_net_worth)}
       <p class="dim small" style="margin-top:4px">Se lo spegni, questi conti si vedono solo in Analisi, nella sezione Patrimonio.</p>
       <div class="actions" style="justify-content:space-between"><span class="actions" style="margin:0"><button class="ghost" data-action="moveRow" data-table="account_type" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="account_type" data-step="1" aria-label="Sposta giù">↓</button></span>
