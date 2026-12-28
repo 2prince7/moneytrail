@@ -147,6 +147,7 @@ function saveEntry() {
   if (split && rest < 0) return toast('Il primo conto supera il totale della spesa');
   if (split && !rest) return toast('Il primo conto copre tutta la spesa: disattiva "Paga con due conti"');
   if (!transfer && !adjustment && !d.categoryId) return toast('Scegli una categoria');
+  if (!adjustment && !d.title.trim()) { $('#title').focus(); return toast('Inserisci un titolo'); }
   if (!d.date || !d.time) return toast('Controlla data e ora');
   const every = Number(d.every);
   if (d.repeat && !(Number.isInteger(every) && every >= 1 && every <= 99)) return toast('La ripetizione va da 1 a 99');
@@ -362,7 +363,7 @@ const READ = { // text of the field → value of the column. undefined = not val
   tracks_return: (text, row, input) => input.checked,
   indirect_deposits: (text, row, input) => input.checked,
   icon: text => text || null,
-  title: text => text || null,
+  title: text => text || undefined,
   name: text => text || undefined,
 };
 
