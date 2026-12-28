@@ -259,12 +259,12 @@ textarea { font: inherit; }
 .sections [aria-pressed=true] { background: none; color: var(--accent-text); border-color: var(--accent-text); }
 
 /* Account and view of the expenses, side by side */
-.controls:has(.mode) { display: grid; grid-template-columns: 1fr 1.25fr; gap: 0 10px; }
+.controls:has(.mode) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; } /* same widths as Uscite and Entrate below */
 .controls:has(.mode) > * { grid-column: 1 / -1; min-width: 0; }
 .controls > .field:not(.mode) { grid-column: 1; }
 .controls > .mode { grid-column: 2; }
-.controls .mode .segments { margin: 5px 0 0; background-color: var(--tint); box-shadow: none; }
-.controls .mode button { font-size: 15px; color: var(--ink); }
+.controls .mode .segments { padding: 2px; margin: 5px 0 0; background-color: var(--tint); box-shadow: none; }
+.controls .mode button { padding: 0 2px; font-size: 15px; color: var(--ink); }
 .controls > .hint { margin-top: 8px; }
 
 /* Months in a table */
