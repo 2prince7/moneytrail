@@ -82,8 +82,9 @@ export function entryScreen() {
     <div class="grid2 lists">${transfer ? accountField('accountId', 'Dal conto', d.accountId) + accountField('toId', 'Al conto', d.toId) : (adjustment ? '' : categoryFields(d)) + (split ? '' : accountField('accountId', 'Conto', d.accountId))}</div>
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="split" ${d.split ? 'checked' : ''}>Paga con due conti</label>${split ? splitFields(d) : ''}` : ''}
     ${transfer ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale all'importo" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">Da compilare solo se diverso dall\'importo inviato. La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}
-    ${field('title', 'Titolo', `<input id="title" data-draft="title" maxlength="120" autocomplete="off" placeholder="${d.autoTitle ? 'Nome della categoria' : adjustment ? 'Facoltativo' : 'Obbligatorio'}" value="${esc(d.title)}">`)}
-    ${d.id || transfer ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
+    ${field('title', 'Titolo', `<input id="title" data-draft="title" maxlength="120" autocomplete="off" placeholder="${!transfer && d.autoTitle ? 'Nome della categoria' : adjustment ? 'Facoltativo' : 'Obbligatorio'}" value="${esc(d.title)}">`)}
+    ${transfer ? `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTransfer" ${d.autoTransfer ? 'checked' : ''}>Usa i conti come titolo</label>`
+      : d.id ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
     <div class="grid2">
       ${field('date', 'Data', whenInput('date', 'data-draft="date" required', d.date))}
       ${field('time', 'Ora', whenInput('time', 'data-draft="time" required', d.time))}

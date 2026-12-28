@@ -111,21 +111,25 @@ function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
   return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
     split: false, firstId: accounts.find(a => a.voucher_value)?.id ?? accounts.find(a => a !== last)?.id, firstAmount: '', vouchers: 1, // paid with two accounts. vouchers null = the first part is written as an amount
-    open: null, autoTitle: storage.readAutoTitle() }; // open: the open list, category | subcategory | accountId | toId
+    open: null, autoTitle: storage.readAuto('autoTitle'), autoTransfer: storage.readAuto('autoTransfer') }; // open: the open list, category | subcategory | accountId | toId
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
   const [first, second] = splitParts(row), paid = -first.amount, voucher = accountById(first.account_id)?.voucher_value, count = Math.round(paid / voucher);
   // vouchers of another value: the amount stays the one already registered
   const split = second && { split: true, amount: amountText(sum([paid, -second.amount])), firstId: first.account_id, accountId: second.account_id, firstAmount: amountText(paid), vouchers: voucher && Math.abs(count * voucher - paid) < .005 ? count : null };
-  return { ...emptyDraft(), id: row.id, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
+  return { ...emptyDraft(), id: row.id, autoTitle: false, autoTransfer: transfer && row.title === transferTitle(row.from_account_id, row.to_account_id), type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
     title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12), coversFrom: String(row.covers_from ?? 0), ...split };
 }
 
-// With the option on, the title is the name of the chosen category or subcategory.
+// With the option on, the title is written by the app: from the category, or from the accounts of a transfer.
+const transferTitle = (fromId, toId) => `Trasferimento saldo da ${accountById(fromId)?.name} a ${accountById(toId)?.name}`;
+const autoName = draft => draft.type === 'Trasferimento' ? 'autoTransfer' : 'autoTitle';
 function fillTitle() {
   const { draft } = view();
-  if (draft.autoTitle) draft.title = categoryById(draft.categoryId)?.name ?? '';
+  if (!draft[autoName(draft)]) return;
+  if (draft.type !== 'Trasferimento') draft.title = categoryById(draft.categoryId)?.name ?? '';
+  else draft.title = draft.accountId && draft.toId ? transferTitle(draft.accountId, draft.toId) : '';
 }
 function setCategory(id) {
   Object.assign(view().draft, { categoryId: id, open: null });
@@ -243,14 +247,14 @@ const actions = {
   },
 
   // Entry screen
-  chooseType({ id }) { Object.assign(view().draft, { type: id, ...(id === 'Trasferimento' && { repeat: false }) }); setCategory(null); },
+  chooseType({ id }) { if (view().draft[autoName(view().draft)]) view().draft.title = ''; Object.assign(view().draft, { type: id, ...(id === 'Trasferimento' && { repeat: false }) }); setCategory(null); },
   pickCategory({ id }) {
     const { categoryId } = view().draft, current = categoryById(categoryId), same = (current?.parent_id ?? current?.id) === id;
     setCategory(same ? categoryId : id);
   },
   stepVouchers({ step }) { const { draft } = view(); draft.vouchers = Math.max(1, draft.vouchers + Number(step)); },
   pickSubcategory({ id }) { setCategory(id); },
-  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null, ...(name === 'firstId' && { vouchers: 1 }) }); },
+  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null, ...(name === 'firstId' && { vouchers: 1 }) }); fillTitle(); },
   openList({ id }) {
     const { draft } = view();
     draft.open = draft.open === id ? null : id;
@@ -445,8 +449,8 @@ document.addEventListener('input', event => {
 function editDraft(input, finished) {
   const { draft } = view(), name = input.dataset.draft;
   draft[name] = input.type === 'checkbox' ? input.checked : input.value;
-  if (name === 'title' && draft.autoTitle) { // written by hand: this time the category does not fill it
-    draft.autoTitle = false;
+  if (name === 'title' && draft[autoName(draft)]) { // written by hand: this time it is not filled
+    draft[autoName(draft)] = false;
     $('#auto-title').checked = false;
   }
   if ($('#split')) { $('#split').textContent = splitText(draft); $('#rest').textContent = money(Math.max(0, splitAmounts(draft).rest)); }
@@ -457,9 +461,9 @@ function editDraft(input, finished) {
     draft.repeat = false;
     if (draft.firstId === draft.accountId) draft.accountId = active(state.accounts).find(a => a.id !== draft.firstId)?.id;
   }
-  if (name === 'autoTitle') {
-    storage.writeAutoTitle(draft.autoTitle);
-    if (draft.autoTitle) fillTitle();
+  if (name === autoName(draft)) {
+    if (!draft.id) storage.writeAuto(name, draft[name]);
+    fillTitle();
     return render();
   }
   if (['repeat', 'spread', 'split'].includes(name) || (name === 'date' && (draft.repeat || draft.spread))) return render();
