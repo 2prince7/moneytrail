@@ -335,7 +335,8 @@ textarea { font: inherit; }
 .set input:checked + .shown { border-color: var(--accent-text); }
 .set input:focus-visible + .shown { outline: 2.5px solid var(--accent-text); outline-offset: 2px; }
 .sub-row .ghost { width: 40px; padding: 0; }
-.fold .arrow { flex: none; }
+.fold .arrow { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fold > [aria-expanded="true"] .arrow { transform: rotate(-90deg); }
 .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 
 /* Date and time: the real field is invisible over our text, so every device shows the same */

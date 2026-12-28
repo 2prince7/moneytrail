@@ -8,7 +8,7 @@ import { ICONS, iconLabel, iconSvg, COLORS, TYPE_COLORS, colorName } from '../ch
 
 const byArchived = (a, b) => !!a.archived_at - !!b.archived_at;
 const page = (title, content) => `<div class="pad">${backTo('settings', 'Impostazioni')}<h1>${title}</h1>${content}</div>`;
-const fold = (row, label) => { const open = state.view.openId === row.id; return `<button data-action="openRow" data-id="${row.id}" aria-expanded="${open}">${label}<span class="arrow" aria-hidden="true">${open ? '⌃' : '›'}</span></button>`; };
+const fold = (row, label) => { const open = state.view.openId === row.id; return `<button data-action="openRow" data-id="${row.id}" aria-expanded="${open}">${label}<svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg></button>`; };
 const edit = (table, column, label, control) => `<label class="field">${label}${control(`data-field="row" data-table="${table}" data-column="${column}"`)}</label>`;
 const text = (value, extra = '') => attributes => `<input ${attributes} ${extra} autocomplete="off" value="${esc(value)}">`;
 
