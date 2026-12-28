@@ -419,7 +419,7 @@ textarea { font: inherit; }
   .columns .heading { margin-top: 0; }
   .columns .heading .link { min-height: 0; }
   .aside { position: sticky; top: 28px; }
-  .filters { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 0 10px; }
+  .filters { display: grid; grid-template-columns: 1fr 2fr 2fr; gap: 0 10px; }
 
   .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 28px; align-items: end; margin-top: 16px; }
   .controls .segments, .controls .field { margin: 0; }

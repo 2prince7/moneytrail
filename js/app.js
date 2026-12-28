@@ -8,7 +8,7 @@ import * as db from './db.js';
 import * as storage from './storage.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
-import { movementsScreen, movementList, filterBar } from './screens/movements.js';
+import { movementsScreen, movementList, filterBar, categoryFilters } from './screens/movements.js';
 import { entryScreen, shareText, dueText } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
@@ -334,7 +334,7 @@ const READ = { // text of the field → value of the column. undefined = not val
 };
 
 const fields = {
-  filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); $('#filter-bar').innerHTML = filterBar(); },
+  filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); $('#filter-bar').innerHTML = filterBar(); if (input.dataset.column === 'filterCategory' && !('sub' in input.dataset)) $('#category-filters').innerHTML = categoryFilters(); },
   async userName(input) {
     const before = state.userName, name = input.value.trim();
     const show = value => { state.userName = value; if ($('#user-name')) { $('#user-name').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
