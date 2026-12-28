@@ -2,7 +2,7 @@
 import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
 import { movements, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
-import { esc, tone, money, signed, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
+import { esc, tone, money, signed, returnPercent, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
 
 export function categoryIcon(category) {
   const main = category?.parent_id ? categoryById(category.parent_id) : category;
@@ -44,12 +44,14 @@ export const ageText = account => { const { text, old } = updateAge(account); re
 export const gainName = account => returnKnown(account) ? 'Rendimento' : 'Crescita';
 // Where the value of an account comes from: what was put in and what was earned.
 export function returnParts(account, period) {
-  const { start, deposits, flows, gain, end } = accountReturn(account.id, period);
+  const { start, deposits, flows, gain, end } = accountReturn(account.id, period), invested = sum([start, deposits, flows]);
   const part = (name, value, color = '') => `<p class="line"><span>${name}</span><span class="num ${color}">${value}</span></p>`;
   // a pension fund: everything put in so far, as its own statement shows it
   const wholeStory = !period && account.indirect_deposits && account.contributions_updated_at;
   return (wholeStory ? part('Contributi versati', money(sum([start, deposits]))) : part('Valore iniziale', money(start)) + part(account.indirect_deposits ? 'Contributi' : 'Versamenti', signed(deposits))) + (flows ? part('Entrate e uscite', signed(flows)) : '')
-    + part(gainName(account), signed(gain), returnKnown(account) ? tone(gain) : '') + (period ? part('Valore finale', money(end)) : '')
+    + part(gainName(account), signed(gain), returnKnown(account) ? tone(gain) : '')
+    // on the capital put in: starting value plus what was added, minus what was taken out
+    + (returnKnown(account) && invested >= 0.01 ? part('Rendimento %', returnPercent(gain / invested), tone(gain)) : '') + (period ? part('Valore finale', money(end)) : '')
     + (returnKnown(account) ? '' : '<p class="dim small">Crescita = rendimento + eventuali nuovi contributi. Per calcolare il solo rendimento, aggiorna il valore indicando anche il totale contributi.</p>');
 }
 
