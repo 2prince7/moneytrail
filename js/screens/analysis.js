@@ -103,7 +103,7 @@ function trendSection() {
         <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>
         ${list.map((s, i) => { const x = LEFT + slot * i + slot / 2; return `${bar('in', x - width - 1, width, axis.y(s.income))}${bar('out', x + 1, width, axis.y(s.spent))}<text x="${x}" y="${H - 4}" text-anchor="middle">${stepLetter(s)}</text>`; }).join('')}</svg></div></div>
     <ul class="rows table"><li class="dim small"><span>${period === 'all' ? 'Anno' : 'Mese'}</span><span>Entrate</span><span>Uscite</span><span>Risparmio</span></li>
-      ${[...list].reverse().filter(s => s.income || s.spent).map(s => `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
+      ${list.filter(s => s.income || s.spent).map(s => `<li><button data-action="openStep" data-id="${s.period}">${cells(s)}</button></li>`).join('')}</ul></div>`
     : '<p class="dim" style="padding:0 4px">Nessun movimento in questo periodo.</p>'}`;
 }
 
