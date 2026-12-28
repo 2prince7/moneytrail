@@ -206,11 +206,9 @@ function lineChart(attributes, label, points, values) {
   const all = values.flatMap(of => points.map(of)), axis = scale(Math.min(...all), Math.max(...all)), every = Math.ceil(points.length / 5);
   const [main, ...others] = values.map(of => points.map((p, i) => [pointX(points, i), axis.y(of(p))]));
   const dataPoints = xy => `data-points="${xy.map(p => p.join()).join(' ')}"`, dot = (xy, name, r) => `<circle class="${name}" cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="${r}"/>`;
-  // two lines on top of each other: the one behind is wider, so both can be seen
-  const close = xy => xy.every(([, y], i) => Math.abs(y - main[i][1]) < 4);
   return `<div class="chart" ${attributes}><p class="tip" hidden></p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${grid(axis)}
-      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>${others.map(xy => `<path class="curve paid ${close(xy) ? 'close' : ''}" d="${curve(xy)}" ${dataPoints(xy)}/>`).join('')}<path class="curve" d="${curve(main)}" ${dataPoints(main)}/>
-      ${others.map(xy => dot(xy, 'paid', close(xy) ? 11 : 6)).join('')}${dot(main, '', 6)}
+      <line class="cross" x1="0" x2="0" y1="${TOP}" y2="${BOTTOM}" visibility="hidden"/>${others.map(xy => `<path class="curve paid" d="${curve(xy)}" ${dataPoints(xy)}/>`).join('')}<path class="curve" d="${curve(main)}" ${dataPoints(main)}/>
+      ${others.map(xy => dot(xy, 'paid', 6)).join('')}${dot(main, '', 6)}
       ${points.map((p, i) => (points.length - 1 - i) % every ? '' : `<text x="${main[i][0]}" y="${H - 4}" text-anchor="${i === points.length - 1 ? 'end' : 'middle'}">${monthName(p.month, { month: 'short', year: '2-digit' })}</text>`).join('')}</svg></div>`;
 }
 

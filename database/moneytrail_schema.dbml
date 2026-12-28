@@ -61,6 +61,7 @@ Table account {
   tracks_return boolean [not null, default: false, note: 'adjustments are gains or losses']
   indirect_deposits boolean [not null, default: false, note: 'the total of the contributions is written by hand with the value']
   contributions_updated_at timestamptz
+  voucher_value numeric(6,2) [note: 'set = account of vouchers: value of one of them']
   color text
   sort_order smallint [not null, default: 1]
   archived_at timestamptz [note: 'NULL = active']
@@ -119,6 +120,7 @@ Table transaction {
   is_contribution boolean [not null, default: false, note: 'only Rettifica: paid in by the payroll, not a gain']
   covers_months smallint [note: 'expense paid at once for several months: spread over them in the analysis']
   covers_from smallint [not null, default: 0, note: 'first covered month counted from the payment, -3 to 3']
+  split_id uuid [note: 'expense paid with two accounts: one row for each, same split_id']
   is_opening boolean [not null, default: false, note: 'only Rettifica: first balance of an account, not a gain']
   occurred_at timestamptz [not null]
   created_at timestamptz [not null]

@@ -36,7 +36,7 @@ async function readAll(table, columns) {
 
 const readLists = () => Promise.all([
   run(client.from('account_type').select('id, name, color, in_net_worth, sort_order').order('sort_order').order('name')),
-  run(client.from('account').select('id, name, account_type_id, tracks_return, indirect_deposits, contributions_updated_at, color, sort_order, archived_at').order('sort_order').order('name')),
+  run(client.from('account').select('id, name, account_type_id, tracks_return, indirect_deposits, contributions_updated_at, voucher_value, color, sort_order, archived_at').order('sort_order').order('name')),
   run(client.from('category').select('id, parent_id, name, is_income, color, icon, sort_order, archived_at').order('sort_order').order('name')),
 ]);
 
@@ -44,7 +44,7 @@ export async function loadAll() {
   const [lists, recurring, transactions, transfers] = await Promise.all([
     readLists(),
     run(client.from('recurring_transaction').select('id, account_id, category_id, title, amount, every, unit, start_date, next_date, covers_months, covers_from, archived_at').order('next_date')),
-    readAll('transaction', 'id, account_id, category_id, recurring_transaction_id, kind, title, amount, note, is_opening, is_contribution, covers_months, covers_from, occurred_at'),
+    readAll('transaction', 'id, account_id, category_id, recurring_transaction_id, kind, title, amount, note, is_opening, is_contribution, covers_months, covers_from, split_id, occurred_at'),
     readAll('transfer', 'id, from_account_id, to_account_id, title, amount, received_amount, note, occurred_at'),
   ]);
   let [accountTypes, accounts, categories] = lists;
@@ -70,7 +70,9 @@ function save(job) {
 
 export const insertRow = (table, row) => save(() => run(client.from(table).insert(row)));
 export const updateRow = (table, id, changes) => save(() => run(client.from(table).update(changes).eq('id', id)));
-export const deleteRow = (table, id) => save(() => run(client.from(table).delete().eq('id', id)));
+// More rows in one request: all of them or none. They must have the same columns.
+export const upsertRows = (table, rows) => save(() => run(client.from(table).upsert(rows)));
+export const deleteRows = (table, ids) => save(() => run(client.from(table).delete().in('id', ids)));
 
 // Saves the new position of the rows that moved, and only those.
 export const saveOrder = (table, list) => {

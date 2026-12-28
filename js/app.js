@@ -1,15 +1,15 @@
 // Entry point: draws the current screen and reacts to taps and edits.
 // Every button has data-action="name": the name matches a function in "actions".
 import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories, accountUsed } from './state.js';
-import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, signed, toast, hideToast, runUndo, whenText } from './ui.js';
-import { balances, accountReturn, nextOccurrence } from './figures.js';
+import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, money, signed, toast, hideToast, runUndo, whenText } from './ui.js';
+import { balances, sum, accountReturn, nextOccurrence } from './figures.js';
 import { TYPE_COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList, filterBar, categoryFilters } from './screens/movements.js';
-import { entryScreen, shareText, dueText } from './screens/entry.js';
+import { entryScreen, shareText, dueText, splitText, splitAmounts } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
@@ -49,15 +49,14 @@ function flushDelete() {
   hideToast();
   commit();
 }
-function removeWithUndo(message, list, row, table) {
+function removeWithUndo(message, list, rows, table) {
   flushDelete();
-  const index = list.indexOf(row);
-  list.splice(index, 1);
-  pending = { commit: () => db.deleteRow(table, row.id), timer: setTimeout(flushDelete, 6000) };
+  const removed = rows.map(row => { const index = list.indexOf(row); list.splice(index, 1); return { index, row }; });
+  pending = { commit: () => db.deleteRows(table, rows.map(row => row.id)), timer: setTimeout(flushDelete, 6000) };
   toast(message, () => {
     clearTimeout(pending?.timer);
     pending = null;
-    list.splice(index, 0, row);
+    for (const { index, row } of removed.reverse()) list.splice(index, 0, row);
     render();
   });
 }
@@ -69,6 +68,9 @@ const LISTS = { account_type: 'accountTypes', account: 'accounts', category: 'ca
 const rowsOf = table => state[LISTS[table]];
 const openRow = (table, id = view().openId) => rowsOf(table).find(row => row.id === id);
 const reload = () => start(false);
+
+// The transactions of an expense paid with two accounts: vouchers first, then the smaller part. Otherwise just the row.
+const splitParts = row => row.split_id ? state.transactions.filter(t => t.split_id === row.split_id).sort((a, b) => !!accountById(b.account_id)?.voucher_value - !!accountById(a.account_id)?.voucher_value || b.amount - a.amount) : [row];
 
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const siblings = (table, row) => table === 'category' ? state.categories.filter(c => c.parent_id === row.parent_id) : rowsOf(table);
@@ -108,12 +110,16 @@ const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
   return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
+    split: false, firstId: accounts.find(a => a.voucher_value)?.id ?? accounts.find(a => a !== last)?.id, firstAmount: '', vouchers: 1, // paid with two accounts. vouchers null = the first part is written as an amount
     open: null, autoTitle: storage.readAutoTitle() }; // open: the open list, category | subcategory | accountId | toId
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
+  const [first, second] = splitParts(row), paid = -first.amount, voucher = accountById(first.account_id)?.voucher_value, count = Math.round(paid / voucher);
+  // vouchers of another value: the amount stays the one already registered
+  const split = second && { split: true, amount: amountText(sum([paid, -second.amount])), firstId: first.account_id, accountId: second.account_id, firstAmount: amountText(paid), vouchers: voucher && Math.abs(count * voucher - paid) < .005 ? count : null };
   return { ...emptyDraft(), id: row.id, autoTitle: false, type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
-    title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12), coversFrom: String(row.covers_from ?? 0) };
+    title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12), coversFrom: String(row.covers_from ?? 0), ...split };
 }
 
 // With the option on, the title is the name of the chosen category or subcategory.
@@ -135,6 +141,11 @@ function saveEntry() {
   if (transfer && (!d.toId || d.toId === d.accountId)) return toast('Scegli due conti diversi');
   const received = transfer && d.received.trim() ? readAmount(d.received) : amount;
   if (!received) return toast('Controlla l\'importo accreditato');
+  const split = d.type === 'Spesa' && d.split, { first, rest } = splitAmounts(d);
+  if (split && (!d.firstId || d.firstId === d.accountId)) return toast('Scegli due conti diversi');
+  if (split && !first) return toast('Scrivi l\'importo pagato con il primo conto');
+  if (split && rest < 0) return toast('Il primo conto supera il totale della spesa');
+  if (split && !rest) return toast('Il primo conto copre tutta la spesa: disattiva "Paga con due conti"');
   if (!transfer && !adjustment && !d.categoryId) return toast('Scegli una categoria');
   if (!d.date || !d.time) return toast('Controlla data e ora');
   const every = Number(d.every);
@@ -151,7 +162,25 @@ function saveEntry() {
     : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId, covers_months: covers, covers_from: covers ? +d.coversFrom : 0 };
   let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${KIND_NAMES[d.type]} salvata`;
 
-  if (d.id) {
+  const before = d.id ? splitParts(openRow(table, d.id)) : [];
+  if (split) {
+    const splitId = before[0]?.split_id ?? newId(), part = (id, account_id, amount) => ({ id, ...row, account_id, amount: -amount, split_id: splitId });
+    // a movement already there keeps its row for the same account
+    const same = before.find(t => t.account_id === d.accountId) ?? before.find(t => t.account_id !== d.firstId), other = before.find(t => t !== same);
+    const parts = [part(other?.id ?? newId(), d.firstId, first), part(same?.id ?? newId(), d.accountId, rest)];
+    for (const changed of parts) {
+      const old = before.find(t => t.id === changed.id);
+      if (old) Object.assign(old, changed); else state.transactions.unshift({ recurring_transaction_id: null, ...changed });
+    }
+    db.upsertRows(table, parts);
+    if (!d.id) storage.writeLastAccount(d.accountId);
+  } else if (d.id) {
+    if (before[0].split_id) { // back to one account
+      row.split_id = null;
+      const others = before.filter(t => t.id !== d.id);
+      state.transactions = state.transactions.filter(t => !others.includes(t));
+      if (others.length) db.deleteRows(table, others.map(t => t.id));
+    }
     Object.assign(openRow(table, d.id), row);
     db.updateRow(table, d.id, row);
   } else {
@@ -208,7 +237,7 @@ const actions = {
   },
   deleteMovement() {
     const { draft, back } = view(), table = draft.type === 'Trasferimento' ? 'transfer' : 'transaction';
-    removeWithUndo('Movimento eliminato', rowsOf(table), openRow(table, draft.id), table);
+    removeWithUndo('Movimento eliminato', rowsOf(table), splitParts(openRow(table, draft.id)), table);
     Object.assign(view(), { screen: back, draft: null });
   },
 
@@ -218,8 +247,9 @@ const actions = {
     const { categoryId } = view().draft, current = categoryById(categoryId), same = (current?.parent_id ?? current?.id) === id;
     setCategory(same ? categoryId : id);
   },
+  stepVouchers({ step }) { const { draft } = view(); draft.vouchers = Math.max(1, draft.vouchers + Number(step)); },
   pickSubcategory({ id }) { setCategory(id); },
-  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null }); },
+  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null, ...(name === 'firstId' && { vouchers: 1 }) }); },
   openList({ id }) {
     const { draft } = view();
     draft.open = draft.open === id ? null : id;
@@ -290,7 +320,7 @@ const actions = {
   },
   deleteRow({ table, id }) {
     const row = openRow(table, id);
-    removeWithUndo(`Eliminato: ${row.name ?? row.title ?? 'voce ricorrente'}`, rowsOf(table), row, table);
+    removeWithUndo(`Eliminato: ${row.name ?? row.title ?? 'voce ricorrente'}`, rowsOf(table), [row], table);
   },
 };
 
@@ -324,6 +354,7 @@ const READ = { // text of the field → value of the column. undefined = not val
   amount: (text, row) => { const value = readAmount(text); return value ? (row.amount < 0 ? -value : value) : undefined; },
   covers_months: text => text ? readMonths(text) : null,
   covers_from: text => +text,
+  voucher_value: text => { if (!text) return null; const value = readAmount(text); return value > 0 && value < 10000 ? value : undefined; },
   every: text => /^[1-9]\d?$/.test(text) ? +text : undefined,
   next_date: text => text || undefined,
   is_income: text => !!text,
@@ -359,6 +390,7 @@ const fields = {
     if (value === undefined) { toast('Valore non valido'); return render(); }
     if (column === 'name' && nameTaken(table, row, value)) { toast('Questo nome esiste già'); return render(); }
     const changes = { [column]: value };
+    if (column === 'tracks_return' && value) changes.voucher_value = null;
     if (column === 'next_date') changes.start_date = value; // the following dates are counted from the new one
     if (column === 'every' || column === 'unit') changes.start_date = row.next_date;
     if (table === 'category' && (column === 'color' || column === 'is_income'))
@@ -366,6 +398,13 @@ const fields = {
     Object.assign(row, changes);
     db.updateRow(table, row.id, changes);
     render();
+  },
+  vouchers(input) { // on: the account becomes one of vouchers when the value is written
+    const row = openRow('account');
+    view().vouchersOf = input.checked ? row.id : null;
+    if (!input.checked && row.voucher_value) { row.voucher_value = null; db.updateRow('account', row.id, { voucher_value: null }); }
+    render();
+    if (input.checked) $('[data-column=voucher_value]').focus();
   },
   subcategory(input) {
     const row = categoryById(input.dataset.id), name = input.value.trim();
@@ -409,15 +448,20 @@ function editDraft(input, finished) {
     draft.autoTitle = false;
     $('#auto-title').checked = false;
   }
+  if ($('#split')) { $('#split').textContent = splitText(draft); $('#rest').textContent = money(Math.max(0, splitAmounts(draft).rest)); }
   if ($('#share')) $('#share').textContent = shareText(draft);
   if ($('#due')) $('#due').textContent = dueText(draft);
   if (!finished) return;
+  if (name === 'split' && draft.split) {
+    draft.repeat = false;
+    if (draft.firstId === draft.accountId) draft.accountId = active(state.accounts).find(a => a.id !== draft.firstId)?.id;
+  }
   if (name === 'autoTitle') {
     storage.writeAutoTitle(draft.autoTitle);
     if (draft.autoTitle) fillTitle();
     return render();
   }
-  if (['repeat', 'spread'].includes(name) || (name === 'date' && (draft.repeat || draft.spread))) return render();
+  if (['repeat', 'spread', 'split'].includes(name) || (name === 'date' && (draft.repeat || draft.spread))) return render();
   // a title already used brings back its category
   if (name === 'title' && !draft.id && !draft.categoryId && draft.type !== 'Trasferimento') {
     const before = state.transactions.find(t => t.kind === draft.type && t.title && sameName(t.title, draft.title) && !categoryById(t.category_id)?.archived_at);

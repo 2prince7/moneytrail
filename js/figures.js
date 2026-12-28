@@ -29,6 +29,19 @@ export function movements() {
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at));
 }
 
+// An expense paid with two accounts is made of two transactions: here they become one, with its parts.
+export function joinSplits(list) {
+  const joined = new Map(), result = [];
+  for (const m of list) {
+    const whole = m.split_id && joined.get(m.split_id);
+    if (whole) { whole.parts.push(m); whole.amount = sum([whole.amount, m.amount]); continue; }
+    const row = m.split_id ? { ...m, parts: [m] } : m;
+    if (m.split_id) joined.set(m.split_id, row);
+    result.push(row);
+  }
+  return result;
+}
+
 // ---------- Periods ---------- "2026-12" for a month, "2026" for a year, "" for everything
 export const inPeriod = (row, period) => dayKey(row.occurred_at).startsWith(period);
 export function shiftMonth(month, step) {

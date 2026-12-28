@@ -1,6 +1,6 @@
 // Net worth, the current month, what is due and the latest movements. Accounts kept apart from the net worth are not here.
 import { state, active, inNetWorth, categoryById, accountById } from '../state.js';
-import { balances, netWorth, sum, movements, flows, netWorthChange } from '../figures.js';
+import { balances, netWorth, sum, movements, joinSplits, flows, netWorthChange } from '../figures.js';
 import { esc, money, moneyShort, signedPercent, tone, today, dayName, formatDate } from '../ui.js';
 import { movementRow, categoryIcon, amountOf } from './movements.js';
 
@@ -11,7 +11,7 @@ export function homeScreen() {
   // an archived account that still holds money stays visible, or the total would not add up
   const accounts = state.accounts.filter(inNetWorth).filter(a => !a.archived_at || Math.abs(values.get(a.id)) >= 0.01);
   const types = state.accountTypes.map(t => [t.name, accounts.filter(a => a.account_type_id === t.id)]).filter(([, list]) => list.length);
-  const due = active(state.recurring).filter(r => r.next_date <= today()), latest = movements().filter(m => Date.parse(m.occurred_at) <= Date.now() && [m.account_id, m.from_account_id, m.to_account_id].some(id => id && inNetWorth(accountById(id)))).slice(0, 10); // the phone shows 5
+  const due = active(state.recurring).filter(r => r.next_date <= today()), latest = joinSplits(movements().filter(m => Date.parse(m.occurred_at) <= Date.now() && [m.account_id, m.from_account_id, m.to_account_id].some(id => id && inNetWorth(accountById(id))))).slice(0, 10); // the phone shows 5
   const change = (period, label) => { const c = netWorthChange(period); return c.ratio === null ? '' : `<span><b class="${tone(c.change)}">${signedPercent(c.ratio)}</b> ${label}</span>`; };
   const flow = (id, label, value, color) => `<button data-action="openAnalysis" data-section="categories" data-flow="${id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   return `<div class="pad columns home">

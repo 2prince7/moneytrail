@@ -1,6 +1,6 @@
 // The list of everything recorded, with search and filters.
 import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
-import { movements, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
+import { movements, joinSplits, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
 import { esc, tone, money, signed, returnPercent, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
 
@@ -24,7 +24,11 @@ export function movementRow(m) {
     const main = category?.parent_id ? categoryById(category.parent_id) : null;
     icon = m.kind === 'Rettifica' ? symbol('scale') : categoryIcon(category);
     name = m.title || category?.name || (m.is_contribution ? 'Contributi versati' : m.is_opening ? 'Saldo iniziale' : accountById(m.account_id)?.tracks_return ? 'Aggiornamento valore' : 'Rettifica saldo');
-    details = [main?.name, category?.name, accountById(m.account_id)?.name].filter(Boolean).join(' · ');
+    // paid with two accounts: how much with each. Seen from one account, only its part counts.
+    const parts = m.parts?.length > 1 ? [...m.parts].sort((a, b) => a.amount - b.amount).map(p => `${accountById(p.account_id)?.name} ${money(-p.amount)}`).join(' + ') : accountById(m.account_id)?.name;
+    details = [m.parts ? '' : main?.name, category?.name, parts].filter(Boolean).join(' · ');
+    const whole = m.parts?.length === 1 ? sum(state.transactions.filter(t => t.split_id === m.split_id).map(t => t.amount)) : m.amount;
+    if (whole !== m.amount) details += ` · parte di ${money(-whole)}`;
     if (m.covers_months) details += ` · copre ${m.covers_months} mesi`;
     value = m.kind === 'Rettifica' ? `<span class="num dim">${signed(m.amount)}</span>` : amountOf(m.amount);
   }
@@ -64,14 +68,14 @@ const valueCard = account => `<div class="card padded value-card"><div class="he
 
 export function found() {
   const { search, filterAccount, filterCategory, filterMonth, filterSpread } = state.view, text = search.trim().toLowerCase();
-  return movements().filter(m => {
+  return joinSplits(movements().filter(m => {
     const category = categoryById(m.category_id);
     if (filterMonth && !(filterSpread ? coveredMonths(m).includes(filterMonth) : dayKey(m.occurred_at).startsWith(filterMonth))) return false;
     if (filterAccount && ![m.account_id, m.from_account_id, m.to_account_id].includes(filterAccount)) return false;
     if (filterCategory === 'transfers') { if (m.type !== 'Trasferimento') return false; }
     else if (filterCategory && m.category_id !== filterCategory && category?.parent_id !== filterCategory) return false;
     return !text || [m.title, m.note, category?.name].some(value => value?.toLowerCase().includes(text));
-  });
+  }));
 }
 
 export function movementList() {
