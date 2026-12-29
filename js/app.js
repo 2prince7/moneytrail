@@ -155,7 +155,7 @@ function saveEntry() {
   if (split && rest < 0) return toast('Il primo conto supera il totale della spesa');
   if (split && !rest) return toast('Il primo conto copre tutta la spesa: disattiva "Paga con due conti"');
   if (!transfer && !adjustment && !d.categoryId) return toast('Scegli una categoria');
-  if (!adjustment && !d.title.trim()) { $('#title').focus(); return toast('Inserisci un titolo'); }
+  if (!adjustment && !d.title.trim()) { $('#what').focus(); return toast('Inserisci un titolo'); }
   if (!d.date || !d.time) return toast('Controlla data e ora');
   const every = Number(d.every);
   if (d.repeat && !(Number.isInteger(every) && every >= 1 && every <= 99)) return toast('La ripetizione va da 1 a 99');
@@ -396,7 +396,7 @@ const READ = { // text of the field → value of the column. undefined = not val
 const fields = {
   async userName(input) {
     const before = state.userName, name = input.value.trim();
-    const show = value => { state.userName = value; if ($('#user-name')) { $('#user-name').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
+    const show = value => { state.userName = value; if ($('#shown-as')) { $('#shown-as').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
     show(name);
     try { await db.saveUserName(name); } catch (error) {
       console.error(error);
@@ -504,7 +504,7 @@ const forms = {
   login,
   entry: saveEntry,
   newAccount(form) {
-    const name = $('#new-name').value.trim(), text = $('#new-balance').value.trim(), balance = text ? readAmount(text, { negative: true }) : 0;
+    const name = $('#new-item').value.trim(), text = $('#new-balance').value.trim(), balance = text ? readAmount(text, { negative: true }) : 0;
     if (!name) return toast('Scrivi il nome del conto');
     if (nameTaken('account', {}, name)) return toast('Questo conto esiste già');
     if (balance === undefined) return toast('Controlla il saldo');
@@ -518,7 +518,7 @@ const forms = {
     render();
   },
   newType() {
-    const name = $('#new-type-name').value.trim();
+    const name = $('#new-type-text').value.trim();
     if (!name) return toast('Scrivi il nome del tipo di conto');
     if (nameTaken('account_type', {}, name)) return toast('Questo tipo esiste già');
     // used by the chart of the net worth
@@ -546,7 +546,7 @@ const forms = {
     render();
   },
   newCategory(form) {
-    const name = $('#new-name').value.trim();
+    const name = $('#new-item').value.trim();
     if (!name) return toast('Scrivi il nome della categoria');
     if (nameTaken('category', { parent_id: null }, name)) return toast('Questa categoria esiste già');
     insertCategory({ name, icon: form.elements['new-icon'].value || null, color: form.elements['new-color'].value, is_income: !!form.elements['new-income'].value });

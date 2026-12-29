@@ -11,7 +11,7 @@ const tile = (id, title, text, icon) => `<button class="tile" data-action="go" d
 
 export const settingsScreen = () => `<div class="pad narrow"><h1>Impostazioni</h1>
   <label class="profile"><span class="icon" id="name-badge" aria-hidden="true">${nameBadge(state.userName)}</span>
-    <input id="user-name" data-field="userName" aria-label="Il tuo nome" placeholder="Scrivi il tuo nome" autocomplete="given-name" enterkeyhint="done" maxlength="40" value="${esc(state.userName)}"></label>
+    <input id="shown-as" data-field="userName" aria-label="Come ti chiami" placeholder="Come ti chiami" autocomplete="off" enterkeyhint="done" maxlength="40" value="${esc(state.userName)}"></label>
   <div class="tiles">
     ${tile('accounts', 'Conti', plural(active(state.accounts).length, 'conto', 'conti'), '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M16 13.5h.5"/>')}
     ${tile('categories', 'Categorie', `${plural(active(mainCategories()).length, 'categoria', 'categorie')} e le loro sottocategorie`, '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>')}

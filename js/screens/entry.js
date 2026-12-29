@@ -1,12 +1,12 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo } from '../ui.js';
+import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo, TITLE } from '../ui.js';
 import { nextOccurrence, shiftMonth } from '../figures.js';
 import { option, dropdown, closedDropdown, accountShown, choiceList, named } from '../dropdown.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
-const newName = kind => state.view.adding === kind ? `<div class="inline"><input id="new-category" maxlength="60" autocomplete="off" aria-label="Nome" placeholder="${kind === 'category' ? 'Nuova categoria' : 'Nuova sottocategoria'}"><button type="button" class="ghost" data-action="createCategory">Aggiungi</button></div>`
+const newName = kind => state.view.adding === kind ? `<div class="inline"><input id="new-category" maxlength="60" autocomplete="off" placeholder="${kind === 'category' ? 'Nuova categoria' : 'Nuova sottocategoria'}"><button type="button" class="ghost" data-action="createCategory">Aggiungi</button></div>`
   : option('addCategory', kind, false, '<span class="icon accent" aria-hidden="true">+</span><span>Nuova</span>');
 
 function categoryFields(d) {
@@ -77,7 +77,7 @@ export function entryScreen() {
     <div class="grid2 lists">${transfer ? accountField('accountId', 'Dal conto', d.accountId) + accountField('toId', 'Al conto', d.toId) : (adjustment ? '' : categoryFields(d)) + (split ? '' : accountField('accountId', 'Conto', d.accountId))}</div>
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="split" ${d.split ? 'checked' : ''}>Paga con due conti</label>${split ? splitFields(d) : ''}` : ''}
     ${transfer ? `<label class="check"><input type="checkbox" data-draft="differs" ${d.differs ? 'checked' : ''}>Importo accreditato diverso</label>${d.differs ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}` : ''}
-    ${field('title', 'Titolo', `<input id="title" data-draft="title" maxlength="120" autocomplete="off" placeholder="${!transfer && d.autoTitle ? 'Nome della categoria' : adjustment ? 'Facoltativo' : 'Obbligatorio'}" value="${esc(d.title)}">`)}
+    ${field('title', TITLE, `<input id="what" data-draft="title" maxlength="120" autocomplete="off" placeholder="${!transfer && d.autoTitle ? 'Come la categoria' : adjustment ? 'Facoltativo' : 'Obbligatorio'}" value="${esc(d.title)}">`)}
     ${transfer ? `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTransfer" ${d.autoTransfer ? 'checked' : ''}>Usa i conti come titolo</label>`
       : d.id ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
     <div class="grid2">

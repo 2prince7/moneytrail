@@ -5,6 +5,10 @@ export const $ = selector => document.querySelector(selector);
 // Every text typed by the user goes through here before reaching the HTML.
 export const esc = text => String(text ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
+// Safari ignores autocomplete="off" and offers "AutoFill Contact" on fields that look like contact data. No id or label may
+// read as a name or a title: these two carry an invisible character (word joiner) that splits the word for Safari only.
+export const NAME = 'No\u2060me', TITLE = 'Ti\u2060tolo';
+
 // 1234.5 → "1.234,50 €"
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const euroShort = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always', maximumFractionDigits: 0 });
