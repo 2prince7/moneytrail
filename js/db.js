@@ -23,6 +23,12 @@ export async function saveUserName(name) {
   if (error) throw error;
 }
 
+// Which parts the Home shows: they belong to the account too.
+export async function saveHome(home) {
+  const { error } = await auth.updateUser({ data: { home } });
+  if (error) throw error;
+}
+
 // Supabase answers with 1000 rows at most: longer tables are read in pages.
 const PAGE = 1000;
 async function readAll(table, columns) {

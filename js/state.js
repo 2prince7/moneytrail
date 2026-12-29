@@ -5,8 +5,12 @@ import { today } from './ui.js';
 export const KIND_NAMES = { Spesa: 'Uscita', Entrata: 'Entrata', Trasferimento: 'Trasferimento', Rettifica: 'Rettifica' };
 export const UNITS = [['Giorno', 'giorni'], ['Settimana', 'settimane'], ['Mese', 'mesi'], ['Anno', 'anni']];
 
+// The parts of the Home that can be switched off, with their names in the settings. "types" starts off.
+export const HOME_PARTS = [['changes', 'Percentuali del patrimonio'], ['types', 'Divisione del patrimonio'], ['month', 'Info mensili'], ['accounts', 'Conti'], ['latest', 'Ultimi movimenti']];
+export const homeParts = saved => ({ changes: true, types: false, month: true, accounts: true, latest: true, ...saved });
+
 const emptyView = () => ({
-  screen: 'home',          // home | movements | entry | analysis | settings | accounts | categories | recurring
+  screen: 'home',          // home | movements | entry | analysis | settings | accounts | categories | recurring | homeSetup
   back: 'home',            // where the entry screen returns to
   draft: null,             // what is being added or edited
   openList: null,          // open list, see js/dropdown.js
@@ -21,7 +25,7 @@ const emptyView = () => ({
   spread: false,           // expenses that cover several months: false = when paid, true = divided over the months
 });
 
-export const state = { signedIn: false, userId: null, email: '', userName: '', accountTypes: [], accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
+export const state = { signedIn: false, userId: null, email: '', userName: '', home: homeParts(), accountTypes: [], accounts: [], categories: [], recurring: [], transactions: [], transfers: [], view: emptyView() };
 export const resetView = () => { state.view = emptyView(); };
 
 export const typeOf = account => state.accountTypes.find(t => t.id === account?.account_type_id);
