@@ -384,7 +384,6 @@ textarea { font: inherit; }
 
 /* A choice among names: the options float over the page, like .menu */
 .choice.list { background: none !important; box-shadow: none !important; }
-.list summary { font-weight: 600; }
 #screen > .pad > .grid2 > .field > .list > summary { min-height: 56px; background-color: var(--card); box-shadow: var(--shadow); }
 .field:has(> .list[open]) { grid-column: auto; }
 .grid2:has(.list), :not(.grid2) > .field:has(> .list) { position: relative; }
@@ -403,16 +402,16 @@ textarea { font: inherit; }
 .when:focus-within { outline: 2.5px solid var(--accent-text); outline-offset: 2px; }
 
 /* What was chosen, with the list closed */
-.chosen { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 5px; padding: 8px 34px 8px 10px; border-radius: 13px; text-align: left; font-weight: 600; font-size: 16px; line-height: 1.2; color: var(--ink); box-shadow: var(--shadow); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%2386928d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4-4 4 4M2 11.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center / 11px; }
+.chosen { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin-top: 5px; padding: 8px 34px 8px 10px; border-radius: 13px; text-align: left; font-size: 16px; line-height: 1.2; color: var(--ink); background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%2386928d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5l4-4 4 4M2 11.5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center / 11px; }
 .chosen .icon { width: 36px; height: 36px; border-radius: 11px; font-size: 16px; }
 .chosen > span:only-child { padding-left: 4px; }
 .chosen > span:last-child { flex: 1; overflow-wrap: anywhere; }
 .chosen:disabled { opacity: .55; }
 .lists { position: relative; }
 .stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; min-height: 56px; margin-top: 5px; padding: 4px; border-radius: 13px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); text-align: center; }
-/* what is typed in looks hollow, what opens a list looks raised */
-.field input:not([type=radio], [type=checkbox]), .pay input, .sub-row input, .inline input { box-shadow: var(--well) !important; }
-:is(.card, .rows) .field > input, :is(.card, .rows) .inline input { background-color: color-mix(in srgb, var(--bg) 50%, var(--card)); }
+/* what is filled in looks hollow, typed or chosen from a list; the buttons are the raised ones */
+.field input:not([type=radio], [type=checkbox]), .pay input, .sub-row input, .inline input, .chosen, .when, .choice summary, .pay output, .stepper { box-shadow: var(--well) !important; }
+:is(.card, .rows) :is(.field > input, .inline input, .chosen, .when, .choice summary) { background-color: color-mix(in srgb, var(--bg) 50%, var(--card)); }
 .stepper b { font-size: 18px; }
 .stepper button { min-height: 48px; padding: 0; border-radius: 10px; background: var(--tint); font-size: 22px; font-weight: 600; }
 .stepper button:disabled { opacity: .45; }
@@ -540,7 +539,7 @@ textarea { font: inherit; }
 }
 @media (min-width: 1250px) { .chart text { font-size: 9.5px; } .home .this-month .num { font-size: 24px; } }
 @media (hover: hover) {
-  .rows:not(.bars) > li:not(.fold):has(> button):hover, .fold > button:hover, .bars > li > button:hover, .flows button:hover, .choice summary:hover, .sub button:hover, #tabs button:not(.add, [aria-current=page]):hover { background: var(--soft); }
+  .rows:not(.bars) > li:not(.fold):has(> button):hover, .fold > button:hover, .bars > li > button:hover, .flows button:hover, .sub button:hover, #tabs button:not(.add, [aria-current=page]):hover { background: var(--soft); }
   .main:hover, #tabs .add:hover { filter: brightness(1.12); }
   .tile:hover, .menu > button:hover, .list label:hover .shown, .chips button:hover { background: var(--soft); }
 }

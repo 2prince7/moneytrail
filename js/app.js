@@ -2,7 +2,7 @@
 // Every button has data-action="name": the name matches a function in "actions".
 import { state, resetView, active, KIND_NAMES, accountById, categoryById, mainCategories, subcategories, accountUsed } from './state.js';
 import { $, readAmount, amountText, dayKey, dateOf, today, formatDate, money, signed, toast, hideToast, runUndo, whenText } from './ui.js';
-import { balances, sum, accountReturn, nextOccurrence } from './figures.js';
+import { balances, sum, accountReturn, nextOccurrence, monthsCovered } from './figures.js';
 import { TYPE_COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
@@ -160,7 +160,7 @@ function saveEntry() {
   const every = Number(d.every);
   if (d.repeat && !(Number.isInteger(every) && every >= 1 && every <= 99)) return toast('La ripetizione va da 1 a 99');
 
-  const covers = d.type === 'Spesa' && d.spread ? readMonths(d.months) : null;
+  const covers = d.type !== 'Spesa' ? null : d.repeat ? monthsCovered({ every, unit: d.unit }) : d.spread ? readMonths(d.months) : null, from = covers && !d.repeat ? +d.coversFrom : 0;
   if (covers === undefined) return toast('I mesi coperti vanno da 2 a 120');
 
   const [hours, minutes] = d.time.split(':').map(Number), when = dateOf(d.date);
@@ -168,7 +168,7 @@ function saveEntry() {
   const common = { title: d.title.trim() || null, note: d.note.trim() || null, occurred_at: when.toISOString() };
   const table = transfer ? 'transfer' : 'transaction', value = d.type === 'Spesa' ? -amount : amount;
   const row = transfer ? { ...common, amount, received_amount: received === amount ? null : received, from_account_id: d.accountId, to_account_id: d.toId }
-    : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId, covers_months: covers, covers_from: covers ? +d.coversFrom : 0 };
+    : { ...common, amount: value, kind: d.type, account_id: d.accountId, category_id: adjustment ? null : d.categoryId, covers_months: covers, covers_from: from };
   let message = d.type === 'Trasferimento' ? 'Trasferimento salvato' : `${KIND_NAMES[d.type]} salvata`;
 
   const before = d.id ? splitParts(openRow(table, d.id)) : [];
@@ -195,7 +195,7 @@ function saveEntry() {
   } else {
     let recurringId = null, later = false;
     if (d.repeat && !transfer) {
-      const recurring = { id: newId(), account_id: d.accountId, category_id: d.categoryId, title: common.title, amount: value, every, unit: d.unit, start_date: d.date, next_date: d.date, covers_months: covers, covers_from: covers ? +d.coversFrom : 0 };
+      const recurring = { id: newId(), account_id: d.accountId, category_id: d.categoryId, title: common.title, amount: value, every, unit: d.unit, start_date: d.date, next_date: d.date, covers_months: covers, covers_from: from };
       later = d.date > today(); // the first one is still to come: it will be confirmed on its day
       if (!later) recurring.next_date = nextOccurrence(recurring);
       state.recurring.push({ ...recurring, archived_at: null });
@@ -379,8 +379,6 @@ document.addEventListener('click', ({ target }) => { if (target.closest('.when')
 // Saved as soon as you leave the field. An invalid value is reverted.
 const READ = { // text of the field → value of the column. undefined = not valid
   amount: (text, row) => { const value = readAmount(text); return value ? (row.amount < 0 ? -value : value) : undefined; },
-  covers_months: text => text ? readMonths(text) : null,
-  covers_from: text => +text,
   voucher_value: text => { if (!text) return null; const value = readAmount(text); return value > 0 && value < 10000 ? value : undefined; },
   every: text => /^[1-9]\d?$/.test(text) ? +text : undefined,
   next_date: text => text || undefined,
@@ -411,7 +409,7 @@ const fields = {
     const changes = { [column]: value };
     if (column === 'tracks_return' && value) changes.voucher_value = null;
     if (column === 'next_date') changes.start_date = value; // the following dates are counted from the new one
-    if (column === 'every' || column === 'unit') changes.start_date = row.next_date;
+    if (column === 'every' || column === 'unit') Object.assign(changes, { start_date: row.next_date, covers_months: row.amount < 0 ? monthsCovered({ ...row, ...changes }) : null, covers_from: 0 });
     if (table === 'category' && (column === 'color' || column === 'is_income'))
       for (const sub of subcategories(row.id)) { sub[column] = value; db.updateRow('category', sub.id, { [column]: value }); }
     Object.assign(row, changes);

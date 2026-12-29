@@ -181,6 +181,12 @@ export const returnKnown = account => !account.indirect_deposits || (!!account.c
 const PER_MONTH = { Giorno: 365.25 / 12, Settimana: 365.25 / 84, Mese: 1, Anno: 1 / 12 };
 export const monthlyAmount = r => Math.round(r.amount * PER_MONTH[r.unit] / r.every * 100) / 100;
 
+// How many months one payment covers: the time until the next one. Null when there is nothing to divide.
+export function monthsCovered({ every, unit }) {
+  const months = Math.min(120, Math.round(every / PER_MONTH[unit]));
+  return months > 1 ? months : null;
+}
+
 // Same rule as the database: dates are always counted from the first one.
 export function nextOccurrence(r) {
   const [y, m, d] = r.start_date.split('-').map(Number), pad = n => String(n).padStart(2, '0');

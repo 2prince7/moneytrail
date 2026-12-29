@@ -1,7 +1,7 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
 import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo, TITLE } from '../ui.js';
-import { nextOccurrence, shiftMonth } from '../figures.js';
+import { nextOccurrence, shiftMonth, monthsCovered } from '../figures.js';
 import { option, dropdown, closedDropdown, accountShown, choiceList, named } from '../dropdown.js';
 import { categoryIcon } from './movements.js';
 
@@ -53,7 +53,8 @@ function splitFields(d) {
 }
 
 // "Quota mensile: 62,50 € × 6 mesi, da luglio 2026 a dicembre 2026" and the next date of a recurring one: updated while typing
-export function shareText({ amount, months, date, coversFrom }) {
+export function shareText({ amount, months, date, coversFrom, repeat, every, unit }) {
+  if (repeat) [months, coversFrom] = [monthsCovered({ every, unit }), 0]; // a recurring expense covers the time until the next one
   const value = readAmount(amount), count = Number(months);
   if (!value || !Number.isInteger(count) || count < 2 || count > 120) return '';
   const first = shiftMonth((date || today()).slice(0, 7), +coversFrom), last = shiftMonth(first, count - 1);
@@ -85,11 +86,11 @@ export function entryScreen() {
       ${field('time', 'Ora', whenInput('time', 'data-draft="time" required', d.time))}
     </div>
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}
-    ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="spread" ${d.spread ? 'checked' : ''}>Copre più mesi</label>
-      ${d.spread ? `<div class="grid2">${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}${choiceList('Primo mese coperto', named(firstMonths(d.date)), d.coversFrom, 'name="coversFrom" data-draft="coversFrom"')}</div><p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id || transfer || split ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${choiceList('Periodo', named(UNITS), d.unit, 'name="unit" data-draft="unit"')}</div>
-        <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>` : ''}`}
+        <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>${d.type === 'Spesa' ? `<p class="dim small" id="share">${shareText(d)}</p>` : ''}` : ''}`}
+    ${d.type === 'Spesa' && !d.repeat ? `<label class="check"><input type="checkbox" data-draft="spread" ${d.spread ? 'checked' : ''}>Copre più mesi</label>
+      ${d.spread ? `<div class="grid2">${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}${choiceList('Primo mese coperto', named(firstMonths(d.date)), d.coversFrom, 'name="coversFrom" data-draft="coversFrom"')}</div><p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id ? '<p class="apart"><button type="button" class="link" data-action="deleteMovement">Elimina</button></p>' : ''}
     <div class="save-bar"><button class="main">Salva</button></div></form>`;
 }

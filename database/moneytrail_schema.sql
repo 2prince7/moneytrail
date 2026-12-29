@@ -87,7 +87,7 @@ create table public.recurring_transaction (
   unit         public.recurrence_unit not null default 'Mese',
   start_date   date not null,                               -- dates are always counted from here, so the 31st stays the 31st
   next_date    date not null,                               -- next occurrence to confirm
-  covers_months smallint,                                   -- copied to every occurrence, see transaction
+  covers_months smallint,                                   -- written by the app from every and unit: 12 when paid once a year. Copied to every occurrence, see transaction
   covers_from   smallint not null default 0 check (covers_from between -3 and 3),
   archived_at  timestamptz,                                 -- set = ended
   created_at   timestamptz not null default now(),
