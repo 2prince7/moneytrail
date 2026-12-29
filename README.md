@@ -19,7 +19,7 @@ Files, code, comments and database structure are in English. The interface and t
 | `js/db.js` | Reads from and saves to Supabase |
 | `js/storage.js` | Data kept on the phone |
 | `js/theme.js` | Light and dark colors |
-| `js/device.js` | Blocks the zoom, puts the page back in place after a rotation |
+| `js/device.js` | Blocks the zoom, puts the page back in place after a rotation, keeps "Salva" in sight with the keyboard open |
 | `js/slide.js` | The selection that slides in the menu and in the rows of choices |
 | `js/ui.js` | Shared helpers: amounts, dates, messages |
 | `js/screens/` | The screens. `manage.js` holds accounts, categories and recurring transactions |

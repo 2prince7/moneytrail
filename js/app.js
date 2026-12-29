@@ -112,7 +112,8 @@ const readMonths = text => /^\d{1,3}$/.test(text.trim()) && +text >= 2 && +text 
 const timeOf = date => date.toTimeString().slice(0, 5);
 function emptyDraft() {
   const accounts = active(state.accounts), last = accounts.find(a => a.id === storage.readLastAccount()) ?? accounts[0];
-  return { type: 'Spesa', amount: '', received: '', categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
+  return { type: 'Spesa', amount: '', differs: false, received: '', // differs: another amount arrives
+    categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
     split: false, firstId: accounts.find(a => a.voucher_value)?.id ?? accounts.find(a => a !== last)?.id, firstAmount: '', vouchers: 1, // paid with two accounts. vouchers null = the first part is written as an amount
     open: null, autoTitle: storage.readAuto('autoTitle'), autoTransfer: storage.readAuto('autoTransfer') }; // open: the open list, category | subcategory | accountId | toId
 }
@@ -121,7 +122,7 @@ function draftFrom(row, transfer) {
   const [first, second] = splitParts(row), paid = -first.amount, voucher = accountById(first.account_id)?.voucher_value, count = Math.round(paid / voucher);
   // vouchers of another value: the amount stays the one already registered
   const split = second && { split: true, amount: amountText(sum([paid, -second.amount])), firstId: first.account_id, accountId: second.account_id, firstAmount: amountText(paid), vouchers: voucher && Math.abs(count * voucher - paid) < .005 ? count : null };
-  return { ...emptyDraft(), id: row.id, autoTitle: false, autoTransfer: transfer && row.title === transferTitle(row.from_account_id, row.to_account_id), type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), received: amountText(row.received_amount), categoryId: row.category_id ?? null,
+  return { ...emptyDraft(), id: row.id, autoTitle: false, autoTransfer: transfer && row.title === transferTitle(row.from_account_id, row.to_account_id), type: transfer ? 'Trasferimento' : row.kind, amount: amountText(adjustment ? row.amount : Math.abs(row.amount)), differs: row.received_amount != null, received: amountText(row.received_amount), categoryId: row.category_id ?? null,
     title: row.title ?? '', accountId: transfer ? row.from_account_id : row.account_id, toId: row.to_account_id, date: dayKey(date), time: timeOf(date), note: row.note ?? '', spread: !!row.covers_months, months: String(row.covers_months ?? 12), coversFrom: String(row.covers_from ?? 0), ...split };
 }
 
@@ -146,7 +147,7 @@ function saveEntry() {
   if (!amount) return toast('Scrivi un importo valido');
   if (!d.accountId) return toast('Prima aggiungi un conto nelle Impostazioni');
   if (transfer && (!d.toId || d.toId === d.accountId)) return toast('Scegli due conti diversi');
-  const received = transfer && d.received.trim() ? readAmount(d.received) : amount;
+  const received = transfer && d.differs ? readAmount(d.received) : amount;
   if (!received) return toast('Controlla l\'importo accreditato');
   const split = d.type === 'Spesa' && d.split, { first, rest } = splitAmounts(d);
   if (split && (!d.firstId || d.firstId === d.accountId)) return toast('Scegli due conti diversi');
@@ -469,6 +470,7 @@ function editDraft(input, finished) {
     fillTitle();
     return render();
   }
+  if (name === 'differs') { render(); return $('[data-draft=received]')?.focus(); }
   if (['repeat', 'spread', 'split'].includes(name) || (name === 'date' && (draft.repeat || draft.spread))) return render();
   // a title already used brings back its category
   if (name === 'title' && !draft.id && !draft.categoryId && draft.type !== 'Trasferimento') {

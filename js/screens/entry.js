@@ -75,13 +75,13 @@ export function entryScreen() {
   const { draft: d, back } = state.view;
   const field = (name, label, content) => `<label class="field">${label}${content}</label>`;
   const adjustment = d.type === 'Rettifica', transfer = d.type === 'Trasferimento', split = d.type === 'Spesa' && d.split;
-  return `<form class="pad narrow" data-form="entry"><button type="button" class="back" data-action="go" data-id="${back}">‹ Annulla</button>
+  return `<form class="pad narrow" data-form="entry"><div class="top-bar"><button type="button" class="back" data-action="go" data-id="${back}">‹ Annulla</button></div>
     ${d.id ? `<h1>${adjustment ? 'Rettifica saldo' : KIND_NAMES[d.type]}</h1>` : ''}
     ${adjustment || (d.id && transfer) ? '' : segments('chooseType', d.id ? TYPES.slice(0, 2) : TYPES, d.type)}
     <div class="amount ${{ Spesa: 'minus', Entrata: 'plus' }[d.type] ?? ''}"><input id="amount" data-draft="amount" inputmode="${adjustment ? 'text' : 'decimal'}" autocomplete="off" aria-label="Importo in euro" placeholder="0" value="${esc(d.amount)}"><span>€</span></div>
     <div class="grid2 lists">${transfer ? accountField('accountId', 'Dal conto', d.accountId) + accountField('toId', 'Al conto', d.toId) : (adjustment ? '' : categoryFields(d)) + (split ? '' : accountField('accountId', 'Conto', d.accountId))}</div>
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="split" ${d.split ? 'checked' : ''}>Paga con due conti</label>${split ? splitFields(d) : ''}` : ''}
-    ${transfer ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="Uguale all'importo" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">Da compilare solo se diverso dall\'importo inviato. La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}
+    ${transfer ? `<label class="check"><input type="checkbox" data-draft="differs" ${d.differs ? 'checked' : ''}>Importo accreditato diverso</label>${d.differs ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}` : ''}
     ${field('title', 'Titolo', `<input id="title" data-draft="title" maxlength="120" autocomplete="off" placeholder="${!transfer && d.autoTitle ? 'Nome della categoria' : adjustment ? 'Facoltativo' : 'Obbligatorio'}" value="${esc(d.title)}">`)}
     ${transfer ? `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTransfer" ${d.autoTransfer ? 'checked' : ''}>Usa i conti come titolo</label>`
       : d.id ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
@@ -95,6 +95,6 @@ export function entryScreen() {
     ${d.id || transfer || split ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
       ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>
         <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>` : ''}`}
-    <button class="main" style="margin-top:22px">Salva</button>
-    ${d.id ? '<p class="apart"><button type="button" class="link" data-action="deleteMovement">Elimina</button></p>' : ''}</form>`;
+    ${d.id ? '<p class="apart"><button type="button" class="link" data-action="deleteMovement">Elimina</button></p>' : ''}
+    <div class="save-bar"><button class="main">Salva</button></div></form>`;
 }
