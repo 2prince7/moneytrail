@@ -6,6 +6,7 @@ import { balances, sum, accountReturn, nextOccurrence } from './figures.js';
 import { TYPE_COLORS } from './choices.js';
 import * as db from './db.js';
 import * as storage from './storage.js';
+import { readSelections, drawSelections } from './slide.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList, filterBar, categoryFilters } from './screens/movements.js';
@@ -25,7 +26,7 @@ const TABS = [['home', 'Home', '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'], ['mo
 const INSIDE_SETTINGS = ['accounts', 'categories', 'recurring'];
 let lastPlace = '';
 function render() {
-  const { screen } = view(), scroll = screen === lastPlace ? $('#screen').scrollTop : 0;
+  const { screen } = view(), scroll = screen === lastPlace ? $('#screen').scrollTop : 0, selections = readSelections();
   $('#screen').innerHTML = !state.signedIn ? loginScreen() : SCREENS[screen]();
   $('#screen').scrollTop = scroll;
   lastPlace = screen;
@@ -35,6 +36,7 @@ function render() {
   $('#tabs').innerHTML = '<p class="brand"><img src="icons/icon-192.png" alt="">Moneytrail</p>' + TABS.map(([id, label, icon]) => id === 'add'
     ? '<button class="add" data-action="add" aria-label="Aggiungi un movimento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Aggiungi</span></button>'
     : `<button data-action="go" data-id="${id}" ${id === current ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}</button>`).join('');
+  drawSelections(selections);
   $('#splash').hidden = true;
 }
 
