@@ -295,7 +295,7 @@ textarea { font: inherit; }
 .hero h1.num { white-space: nowrap; }
 .changes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
 .this-month .flows { margin: 12px 0 0; }
-.this-month .flows > * { background: var(--bg); box-shadow: var(--well); }
+.this-month .flows > * { padding: 11px 12px; text-align: left; background: var(--gloss) color-mix(in srgb, var(--accent) 16%, var(--soft)); box-shadow: var(--lift); }
 .monthly { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .monthly .num { font-size: 20px; }
 .flows.two { grid-template-columns: 1fr 1fr; }
