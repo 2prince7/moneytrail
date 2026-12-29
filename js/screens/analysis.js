@@ -20,7 +20,8 @@ export function movePeriod(step) {
 const SECTIONS = { categories: categoriesSection, trend: trendSection, worth: worthSection };
 export function analysisScreen() {
   if (state.view.category && !categoryById(state.view.category)) state.view.category = ''; // deleted meanwhile
-  return `<div class="pad">${state.view.section === 'worth' ? '<h1>Analisi</h1>' : `<div id="filter-bar">${filterTitle('Analisi', [state.view.account && accountById(state.view.account)?.name, state.view.category && categoryPath(state.view.category)].filter(Boolean))}</div>`}
+  // the net worth has no filters: their place stays empty, so nothing moves when the section changes
+  return `<div class="pad"><div id="filter-bar" ${state.view.section === 'worth' ? 'class="unused"' : ''}>${filterTitle('Analisi', [state.view.account && accountById(state.view.account)?.name, state.view.category && categoryPath(state.view.category)].filter(Boolean))}</div>
   ${segments('chooseSection', [['categories', 'Categorie'], ['trend', 'Andamento'], ['worth', 'Patrimonio']], state.view.section).replace('segments', 'segments sections')}
   ${SECTIONS[state.view.section]()}</div>`;
 }

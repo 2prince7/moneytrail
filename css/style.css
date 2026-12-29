@@ -251,6 +251,8 @@ textarea { font: inherit; }
 #movement-list { margin-top: 8px; }
 .filter-button { display: flex; align-items: center; gap: 9px; font-weight: 600; background: var(--tint); }
 .filter-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#filter-bar.unused { visibility: hidden; }
+#filter-bar.unused h1 { visibility: visible; }
 .filter-button[aria-expanded=true] { background: var(--tint-strong); }
 .count { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: #fff; font-size: 13px; }
 .used { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
