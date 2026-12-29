@@ -396,8 +396,8 @@ textarea { font: inherit; }
 .lists { position: relative; }
 .stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; min-height: 56px; margin-top: 5px; padding: 4px; border-radius: 13px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); text-align: center; }
 /* what is typed in looks hollow, what opens a list looks raised */
-.field input:not([type=radio], [type=checkbox]), .pay input { box-shadow: var(--well) !important; }
-:is(.card, .rows) .field > input { background-color: color-mix(in srgb, var(--bg) 50%, var(--card)); }
+.field input:not([type=radio], [type=checkbox]), .pay input, .sub-row input, .inline input { box-shadow: var(--well) !important; }
+:is(.card, .rows) .field > input, :is(.card, .rows) .inline input { background-color: color-mix(in srgb, var(--bg) 50%, var(--card)); }
 .stepper b { font-size: 18px; }
 .stepper button { min-height: 48px; padding: 0; border-radius: 10px; background: var(--tint); font-size: 22px; font-weight: 600; }
 .stepper button:disabled { opacity: .45; }
@@ -446,7 +446,7 @@ textarea { font: inherit; }
   #tabs .add svg { width: 32px; height: 32px; stroke-width: 3.2; }
   #tabs :not(.add):focus-visible { outline-color: #fff; }
   /* the page fades out behind it */
-  #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
+  :root:not(.keyboard) #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
   #screen > .pad { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
   #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
