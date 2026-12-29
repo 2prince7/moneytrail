@@ -478,6 +478,7 @@ function editDraft(input, finished) {
   }
   if (name === autoName(draft)) {
     if (!draft.id) storage.writeAuto(name, draft[name]);
+    draft.title = ''; // switched off, the title written by the app goes away
     fillTitle();
     return render();
   }
