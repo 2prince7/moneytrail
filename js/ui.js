@@ -53,7 +53,6 @@ export const whenInput = (type, attributes, value) => `<span class="when"><span>
 // The way back stays in sight while the page scrolls
 export const backTo = (screen, label) => `<div class="top-bar"><button type="button" class="back" data-action="go" data-id="${screen}">‹ ${label}</button></div>`;
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-export const options = (list, selected) => list.map(([id, label]) => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
 export const segments = (action, list, selected) => `<div class="segments">${list.map(([id, label]) =>
   `<button type="button" data-action="${action}" data-id="${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}</div>`;
 

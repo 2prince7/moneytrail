@@ -382,6 +382,21 @@ textarea { font: inherit; }
 .fold > [aria-expanded="true"] .arrow { transform: rotate(-90deg); }
 .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 
+/* A choice among names: the options float over the page, like .menu */
+.choice.list { background: none !important; box-shadow: none !important; }
+.list summary { font-weight: 600; }
+#screen > .pad > .grid2 > .field > .list > summary { min-height: 56px; background-color: var(--card); box-shadow: var(--shadow); }
+.field:has(> .list[open]) { grid-column: auto; }
+.grid2:has(.list), :not(.grid2) > .field:has(> .list) { position: relative; }
+.list .set { position: absolute; z-index: 2; left: 0; right: 0; grid-template-columns: 1fr 1fr; gap: 2px; max-height: min(380px, 55vh); overflow-y: auto; overscroll-behavior: contain; margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 12px 34px rgb(0 0 0 / .4); scroll-margin: 20px; }
+.list .shown { display: flex; align-items: center; gap: 10px; height: 100%; min-height: 50px; padding: 6px 8px; background: none; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.list .set .shown span { display: block; font-size: inherit; overflow-wrap: anywhere; }
+.list .set .shown span:only-child { padding-left: 6px; }
+.list .set .shown span:only-child::before { content: none; }
+.list input:checked + .shown { background: var(--soft); }
+.card:has(.list[open]) { overflow: visible; }
+#screen > .pad:has(.list[open]) { padding-bottom: 360px; } /* room for a list at the end of the page */
+
 /* Date and time: the real field is invisible over our text, so every device shows the same */
 .when { position: relative; display: flex; align-items: center; min-height: 48px; margin-top: 5px; padding: 0 13px; border-radius: 13px; background: var(--soft); color: var(--ink); font-size: 16px; }
 .when input { position: absolute; inset: 0; width: 100%; max-width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; -webkit-appearance: none; cursor: pointer; }
@@ -458,7 +473,7 @@ textarea { font: inherit; }
   .tile > .small { align-self: start; }
   .while-adding { display: none !important; }
   .lists:not(.pay) > :nth-child(3), .lists > :only-child { grid-column: 1 / -1; }
-  .filters .menu { scroll-margin-bottom: 118px; } /* above the bar */
+  .filters .menu, .pad:not(:has(.save-bar)) .list .set { scroll-margin-bottom: 118px; } /* above the bar */
   .pad:has(.filters .menu) { min-height: 960px; } /* room for the list even with few movements */
   .latest > :nth-child(n+6) { display: none; }
 }
@@ -527,7 +542,7 @@ textarea { font: inherit; }
 @media (hover: hover) {
   .rows:not(.bars) > li:not(.fold):has(> button):hover, .fold > button:hover, .bars > li > button:hover, .flows button:hover, .choice summary:hover, .sub button:hover, #tabs button:not(.add, [aria-current=page]):hover { background: var(--soft); }
   .main:hover, #tabs .add:hover { filter: brightness(1.12); }
-  .tile:hover, .menu > button:hover, .chips button:hover { background: var(--soft); }
+  .tile:hover, .menu > button:hover, .list label:hover .shown, .chips button:hover { background: var(--soft); }
 }
 
 /* ---------- Phone held sideways ----------

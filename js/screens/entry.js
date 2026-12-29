@@ -1,8 +1,8 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, money, readAmount, options, segments, today, formatDate, whenInput, backTo } from '../ui.js';
+import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo } from '../ui.js';
 import { nextOccurrence, shiftMonth } from '../figures.js';
-import { option, dropdown, closedDropdown, accountShown } from '../dropdown.js';
+import { option, dropdown, closedDropdown, accountShown, choiceList, named } from '../dropdown.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -14,8 +14,8 @@ function categoryFields(d) {
   // what is in use stays selectable even if it was archived later
   const list = mainCategories().filter(c => c === main || (!c.archived_at && c.is_income === (d.type === 'Entrata')));
   const subs = main ? subcategories(main.id).filter(c => !c.archived_at || c === chosen) : [];
-  const named = c => `${categoryIcon(c)}<span>${esc(c.name)}</span>`;
-  return dropdown('category', 'Categoria', main ? named(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, named(c))).join('') + newName('category'))
+  const shown = c => `${categoryIcon(c)}<span>${esc(c.name)}</span>`;
+  return dropdown('category', 'Categoria', main ? shown(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, shown(c))).join('') + newName('category'))
     + (main ? dropdown('subcategory', 'Sottocategoria', chosen === main ? '<span class="dim">Nessuna</span>' : `<span>${esc(chosen.name)}</span>`, () => option('pickSubcategory', main.id, chosen === main, '<span>Nessuna</span>') + subs.map(c => option('pickSubcategory', c.id, c === chosen, `<span>${esc(c.name)}</span>`)).join('') + newName('subcategory'))
       : closedDropdown('Sottocategoria', 'Nessuna'));
 }
@@ -86,9 +86,9 @@ export function entryScreen() {
     </div>
     ${field('note', 'Nota', `<input data-draft="note" maxlength="500" autocomplete="off" placeholder="Facoltativa" value="${esc(d.note)}">`)}
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="spread" ${d.spread ? 'checked' : ''}>Copre più mesi</label>
-      ${d.spread ? `<div class="grid2">${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}${field('coversFrom', 'Primo mese coperto', `<select data-draft="coversFrom">${options(firstMonths(d.date), d.coversFrom)}</select>`)}</div><p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
+      ${d.spread ? `<div class="grid2">${field('months', 'Quanti mesi', `<input data-draft="months" inputmode="numeric" value="${esc(d.months)}">`)}${choiceList('Primo mese coperto', named(firstMonths(d.date)), d.coversFrom, 'name="coversFrom" data-draft="coversFrom"')}</div><p class="dim small" id="share" style="margin-top:8px">${shareText(d)}</p>` : ''}` : ''}
     ${d.id || transfer || split ? '' : `<label class="check"><input type="checkbox" data-draft="repeat" ${d.repeat ? 'checked' : ''}>Si ripete</label>
-      ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${field('unit', 'Periodo', `<select data-draft="unit">${options(UNITS, d.unit)}</select>`)}</div>
+      ${d.repeat ? `<div class="grid2">${field('every', 'Ogni', `<input data-draft="every" inputmode="numeric" value="${esc(d.every)}">`)}${choiceList('Periodo', named(UNITS), d.unit, 'name="unit" data-draft="unit"')}</div>
         <p class="dim small" id="due" style="margin-top:8px">${dueText(d)}</p>` : ''}`}
     ${d.id ? '<p class="apart"><button type="button" class="link" data-action="deleteMovement">Elimina</button></p>' : ''}
     <div class="save-bar"><button class="main">Salva</button></div></form>`;

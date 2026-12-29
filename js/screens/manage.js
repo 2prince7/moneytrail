@@ -1,7 +1,8 @@
 // The lists behind the movements: accounts, categories, recurring transactions.
 import { state, active, accountById, categoryById, mainCategories, subcategories, accountUsed, categoryUsed, typeOf, UNITS } from '../state.js';
 import { balances, sum, monthlyAmount } from '../figures.js';
-import { esc, signed, backTo, money, options, amountText, formatDate, today, whenInput } from '../ui.js';
+import { esc, signed, backTo, money, amountText, formatDate, today, whenInput } from '../ui.js';
+import { choiceList, named, accountShown } from '../dropdown.js';
 import { categoryIcon, amountOf } from './movements.js';
 import { accountIcon } from './home.js';
 import { ICONS, iconLabel, iconSvg, COLORS, TYPE_COLORS, colorName } from '../choices.js';
@@ -29,7 +30,8 @@ const footer = (table, row, used) => `<div class="actions" style="justify-conten
   ${used && !row.archived_at ? '<p class="dim small" style="margin-top:8px">Archiviando, i movimenti registrati restano nelle analisi. La voce non è più selezionabile nei nuovi movimenti.</p>' : ''}`;
 
 const checkbox = (table, name, label, on) => `<label class="check"><input type="checkbox" data-field="row" data-table="${table}" data-column="${name}" ${on ? 'checked' : ''}>${label}</label>`;
-const typeOptions = selected => options(state.accountTypes.map(t => [t.id, t.name]), selected);
+const typeRows = () => state.accountTypes.map(t => [t.id, `${swatch(t.color)}<span>${esc(t.name)}</span>`]);
+const USES = named([['', 'Uscite'], ['1', 'Entrate']]);
 
 // Behind the (i) next to "Versamenti indiretti"
 const INDIRECT_INFO = `<details class="info"><summary aria-label="Come funzionano i versamenti indiretti"><i class="mark">i</i></summary><div class="small">
@@ -60,7 +62,7 @@ export function accountsScreen() {
   return page('Conti', `<div class="columns"><div><ul class="rows" style="margin:16px 0 24px">${[...state.accounts].sort(byArchived).map(a => `<li class="fold">
       ${fold(a, `${accountIcon(a)}<span class="${a.archived_at ? 'dim' : ''}"><b>${esc(a.name)}</b><span class="dim small">${esc(typeOf(a)?.name)}${a.archived_at ? ' · Archiviato' : ''} · ${money(values.get(a.id))}</span></span>`)}
       ${state.view.openId === a.id ? `<div>${edit('account', 'name', 'Nome', text(a.name, 'maxlength="60"'))}
-        <div class="grid2">${edit('account', 'account_type_id', 'Tipo di conto', at => `<select ${at}>${typeOptions(a.account_type_id)}</select>`)}${colorChoice(a.color, column('account', 'color'))}</div>
+        <div class="grid2">${choiceList('Tipo di conto', typeRows(), a.account_type_id, column('account', 'account_type_id'))}${colorChoice(a.color, column('account', 'color'))}</div>
         ${checkbox('account', 'tracks_return', 'Segui il rendimento', a.tracks_return)}
         <p class="dim small" style="margin-top:4px">Per investimenti e conti con interessi. Le variazioni di valore sono registrate come rendimento, separate dai versamenti.</p>
         ${a.tracks_return ? `<div class="with-info">${checkbox('account', 'indirect_deposits', 'Versamenti indiretti', a.indirect_deposits)}${INDIRECT_INFO}</div>` : ''}
@@ -73,7 +75,7 @@ export function accountsScreen() {
     <form class="inline new-type" data-form="newType"><input id="new-type-name" maxlength="40" autocomplete="off" aria-label="Nuovo tipo di conto" placeholder="Nuovo tipo di conto"><button class="ghost">Aggiungi</button></form></div>
     <div class="aside"><h2 class="section">Nuovo conto</h2>
     <form class="card padded" data-form="newAccount"><label class="field" style="margin-top:0">Nome<input id="new-name" maxlength="60" autocomplete="off"></label>
-      <div class="grid2"><label class="field">Tipo di conto<select id="new-type">${typeOptions()}</select></label><label class="field">Saldo di oggi<input id="new-balance" inputmode="text" autocomplete="off" placeholder="0"></label></div>
+      <div class="grid2">${choiceList('Tipo di conto', typeRows(), '', 'name="new-type"')}<label class="field">Saldo di oggi<input id="new-balance" inputmode="text" autocomplete="off" placeholder="0"></label></div>
       <button class="main" style="margin-top:16px">Aggiungi conto</button></form></div></div>`);
 }
 
@@ -82,7 +84,7 @@ function categoryItem(c) {
   return `<li class="fold">${fold(c, `${categoryIcon(c)}<span class="${c.archived_at ? 'dim' : ''}"><b>${esc(c.name)}</b><span class="dim small">${c.archived_at ? 'Archiviata' : active(subs).map(s => esc(s.name)).join(', ') || 'Nessuna sottocategoria'}</span></span>`)}
     ${open ? `<div>${edit('category', 'name', 'Nome', text(c.name, 'maxlength="60"'))}
       <div class="grid2">${iconChoice(c.icon, column('category', 'icon'))}${colorChoice(c.color, column('category', 'color'))}</div>
-      ${edit('category', 'is_income', 'Si usa per', at => `<select ${at}>${options([['', 'Uscite'], ['1', 'Entrate']], c.is_income ? '1' : '')}</select>`)}
+      ${choiceList('Si usa per', USES, c.is_income ? '1' : '', column('category', 'is_income'))}
       <p class="label">Sottocategorie</p>
       ${[...subs].sort(byArchived).map(s => `<div class="inline sub-row"><input data-field="subcategory" data-id="${s.id}" aria-label="Nome della sottocategoria" maxlength="60" autocomplete="off" value="${esc(s.name)}"><button class="ghost" data-action="moveRow" data-table="category" data-id="${s.id}" data-step="-1" aria-label="Sposta su">↑</button><button class="ghost" data-action="moveRow" data-table="category" data-id="${s.id}" data-step="1" aria-label="Sposta giù">↓</button><button class="link" data-action="${categoryUsed(s.id) ? 'toggleArchive' : 'deleteRow'}" data-table="category" data-id="${s.id}">${categoryUsed(s.id) ? (s.archived_at ? 'Riattiva' : 'Archivia') : 'Elimina'}</button></div>`).join('')}
       <form class="inline" data-form="newSubcategory"><input id="new-subcategory" maxlength="60" autocomplete="off" aria-label="Nuova sottocategoria" placeholder="Nuova sottocategoria"><button class="ghost">Aggiungi</button></form>
@@ -95,7 +97,7 @@ export function categoriesScreen() {
     <div class="aside"><h2 class="section">Nuova categoria</h2>
     <form class="card padded" data-form="newCategory"><label class="field" style="margin-top:0">Nome<input id="new-name" maxlength="60" autocomplete="off"></label>
       <div class="grid2">${iconChoice('', 'name="new-icon"')}${colorChoice('#0f5a43', 'name="new-color"')}</div>
-      <label class="field">Si usa per<select id="new-income">${options([['', 'Uscite'], ['1', 'Entrate']])}</select></label>
+      ${choiceList('Si usa per', USES, '', 'name="new-income"')}
       <button class="main" style="margin-top:16px">Aggiungi categoria</button></form></div></div>`);
 }
 
@@ -113,11 +115,11 @@ export function recurringScreen() {
       return `<li class="fold">${fold(r, `${categoryIcon(category)}<span class="${r.archived_at ? 'dim' : ''}"><b>${esc(r.title || category?.name)}</b><span class="dim small">${r.archived_at ? 'Terminata' : `${describeRecurrence(r)} · prossima il ${formatDate(r.next_date)}`}${r.archived_at || (r.every === 1 && r.unit === 'Mese') ? '' : ` · ${signed(monthlyAmount(r))} al mese`}</span></span>${amountOf(r.amount)}`)}
         ${state.view.openId === r.id ? `<div>${edit('recurring_transaction', 'title', 'Titolo', text(r.title, 'maxlength="120"'))}
           <div class="grid2">${edit('recurring_transaction', 'amount', 'Importo', text(amountText(Math.abs(r.amount)), 'inputmode="decimal"'))}
-          ${edit('recurring_transaction', 'account_id', 'Conto', at => `<select ${at}>${options([...active(state.accounts), ...[accountById(r.account_id)].filter(a => a?.archived_at)].map(a => [a.id, a.name]), r.account_id)}</select>`)}
-          ${edit('recurring_transaction', 'every', 'Ogni', text(r.every, 'inputmode="numeric"'))}${edit('recurring_transaction', 'unit', 'Periodo', at => `<select ${at}>${options(UNITS, r.unit)}</select>`)}</div>
+          ${choiceList('Conto', [...active(state.accounts), ...[accountById(r.account_id)].filter(a => a?.archived_at)].map(a => [a.id, accountShown(a)]), r.account_id, column('recurring_transaction', 'account_id'))}
+          ${edit('recurring_transaction', 'every', 'Ogni', text(r.every, 'inputmode="numeric"'))}${choiceList('Periodo', named(UNITS), r.unit, column('recurring_transaction', 'unit'))}</div>
           ${edit('recurring_transaction', 'next_date', 'Prossima data', at => whenInput('date', `${at} min="${today()}"`, r.next_date))}
           ${r.amount < 0 ? edit('recurring_transaction', 'covers_months', 'Mesi coperti da ogni pagamento', text(r.covers_months, 'inputmode="numeric" placeholder="Solo il mese in cui paghi"')) : ''}
-          ${r.covers_months ? edit('recurring_transaction', 'covers_from', 'Primo mese coperto', at => `<select ${at}>${options(FIRST_MONTHS, String(r.covers_from ?? 0))}</select>`) : ''}
+          ${r.covers_months ? choiceList('Primo mese coperto', named(FIRST_MONTHS), String(r.covers_from ?? 0), column('recurring_transaction', 'covers_from')) : ''}
           <div class="actions" style="justify-content:flex-end">${state.transactions.some(t => t.recurring_transaction_id === r.id) ? `<button class="link" data-action="toggleArchive" data-table="recurring_transaction">${r.archived_at ? 'Riattiva' : 'Termina'}</button>` : '<button class="link" data-action="deleteRow" data-table="recurring_transaction">Elimina</button>'}</div></div>` : ''}</li>`;
     }).join('')}</ul>`);
 }

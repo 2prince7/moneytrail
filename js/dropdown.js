@@ -16,3 +16,12 @@ export const accountShown = account => `<i class="swatch" style="background:${es
 export const filterList = (column, label, rows, selected, name = column) =>
   dropdown(name, label, (rows.find(([id]) => id === selected) ?? rows[0])[1], () => rows.map(([id, content]) => option('pickFilter', id, id === selected, content, `data-column="${column}"`)).join(''));
 export const accountFilter = (column, all) => filterList(column, 'Conto', [['', `<span>${all}</span>`], ...state.accounts.map(a => [a.id, accountShown(a)])], state.view[column]);
+
+// The same look for the fields of a form. It opens without redrawing the page, so what is being typed stays there.
+// "attributes" go on every option, "rows" are [id, content].
+export const choiceList = (label, rows, selected, attributes) => {
+  const value = rows.some(([id]) => id === selected) ? selected : rows[0]?.[0];
+  return `<div class="field">${label}<details class="choice list"><summary>${rows.find(([id]) => id === value)?.[1] ?? ''}</summary><div class="set">${rows.map(([id, content]) =>
+    `<label><input type="radio" ${attributes} value="${esc(id)}" ${id === value ? 'checked' : ''}><span class="shown">${content}</span></label>`).join('')}</div></details></div>`;
+};
+export const named = rows => rows.map(([id, name]) => [id, `<span>${esc(name)}</span>`]);

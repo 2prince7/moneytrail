@@ -349,7 +349,7 @@ function closeList() {
   $('.chosen[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
 }
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') closeList();
+  if (event.key === 'Escape') { closeList(); closeChoices(); }
   if (event.key === 'Enter' && event.target.id === 'new-category') { event.preventDefault(); $('[data-action=createCategory]').click(); }
 });
 
@@ -361,6 +361,16 @@ document.addEventListener('click', event => {
   if (actions[action](data) === false) return;
   render();
 });
+
+// The lists of the forms: a tap elsewhere closes them, and once open they come in sight.
+const closeChoices = except => document.querySelectorAll('.list[open]').forEach(list => { if (list !== except) list.open = false; });
+document.addEventListener('click', event => closeChoices(event.target.closest('.list')));
+document.addEventListener('toggle', ({ target }) => {
+  if (!target.open || !target.matches('.list')) return;
+  const set = target.querySelector('.set'), chosen = set.querySelector(':checked')?.parentElement;
+  if (chosen) set.scrollTop = chosen.offsetTop - set.clientHeight / 2;
+  set.scrollIntoView({ block: 'nearest' });
+}, true);
 
 // On the computer the calendar opens from the whole field, not only from its small icon.
 document.addEventListener('click', ({ target }) => { if (target.closest('.when')) try { target.showPicker(); } catch { /* not available: the field still works */ } });
@@ -432,12 +442,13 @@ const fields = {
 
 document.addEventListener('change', event => {
   const { target } = event;
+  const choice = target.closest('.choice');
+  if (choice) { // a list shows what was picked and closes
+    choice.querySelector('summary').innerHTML = target.nextElementSibling.innerHTML;
+    choice.open = false;
+  }
   if (target.dataset.draft) editDraft(target, true);
-  else if (target.closest('.choice') && !target.dataset.field) { // in the form of a new row: just show the choice
-    const details = target.closest('.choice');
-    details.querySelector('summary').innerHTML = target.nextElementSibling.innerHTML;
-    details.open = false;
-  } else fields[target.dataset.field]?.(target);
+  else fields[target.dataset.field]?.(target);
 });
 document.addEventListener('input', event => {
   const { target } = event;
@@ -492,13 +503,14 @@ document.documentElement.addEventListener('pointerleave', event => { if (event.p
 const forms = {
   login,
   entry: saveEntry,
-  newAccount() {
+  newAccount(form) {
     const name = $('#new-name').value.trim(), text = $('#new-balance').value.trim(), balance = text ? readAmount(text, { negative: true }) : 0;
     if (!name) return toast('Scrivi il nome del conto');
     if (nameTaken('account', {}, name)) return toast('Questo conto esiste già');
     if (balance === undefined) return toast('Controlla il saldo');
-    if (!$('#new-type').value) return toast('Prima aggiungi un tipo di conto');
-    const row = { id: newId(), name, account_type_id: $('#new-type').value, tracks_return: false, indirect_deposits: false, contributions_updated_at: null, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
+    const type = form.elements['new-type']?.value;
+    if (!type) return toast('Prima aggiungi un tipo di conto');
+    const row = { id: newId(), name, account_type_id: type, tracks_return: false, indirect_deposits: false, contributions_updated_at: null, color: '#0f5a43', sort_order: Math.max(0, ...state.accounts.map(a => a.sort_order)) + 1 };
     state.accounts.push({ ...row, archived_at: null });
     db.insertRow('account', row);
     adjustBalance(row.id, balance);
@@ -537,7 +549,7 @@ const forms = {
     const name = $('#new-name').value.trim();
     if (!name) return toast('Scrivi il nome della categoria');
     if (nameTaken('category', { parent_id: null }, name)) return toast('Questa categoria esiste già');
-    insertCategory({ name, icon: form.elements['new-icon'].value || null, color: form.elements['new-color'].value, is_income: !!$('#new-income').value });
+    insertCategory({ name, icon: form.elements['new-icon'].value || null, color: form.elements['new-color'].value, is_income: !!form.elements['new-income'].value });
     toast(`${name} aggiunta`);
     render();
   },
