@@ -292,6 +292,7 @@ textarea { font: inherit; }
 .brand, #tabs .add span { display: none; }
 
 .pad > .hero { margin: 0 0 14px; }
+button.hero { display: flex; flex-direction: column; align-items: stretch; width: 100%; text-align: left; }
 .hero h1.num { white-space: nowrap; }
 .changes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
 .this-month .flows { margin: 12px 0 0; }

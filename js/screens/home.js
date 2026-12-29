@@ -15,9 +15,9 @@ export function homeScreen() {
   const change = (period, label) => { const c = netWorthChange(period); return c.ratio === null ? '' : `<span><b class="${tone(c.change)}">${signedPercent(c.ratio)}</b> ${label}</span>`; };
   const flow = (id, label, value, color) => `<button data-action="openAnalysis" data-section="categories" data-flow="${id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   return `<div class="pad columns home">
-      <div class="hero${show.month ? '' : ' full'}"><p>Patrimonio</p><h1 class="num">${moneyShort(netWorth())}</h1>
+      <button class="hero${show.month ? '' : ' full'}" data-action="openAnalysis" data-section="worth"><p>Patrimonio</p><h1 class="num">${moneyShort(netWorth())}</h1>
         ${show.changes ? `<p class="small changes">${change(month, 'questo mese')}${change(month.slice(0, 4), 'quest\'anno')}</p>` : ''}
-        ${show.types && types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${esc(name)}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</div>
+        ${show.types && types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${esc(name)}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</button>
       ${show.month ? `<div class="card padded this-month"><h2 class="month">${formatDate(today(), { month: 'long', year: 'numeric' })}</h2>
         <div class="flows">${flow('Entrata', 'Entrate', income, 'plus')}${flow('Spesa', 'Uscite', spent, 'minus')}<button data-action="openAnalysis" data-section="trend">Risparmio<span class="num ${tone(saved)}">${moneyShort(saved)}</span></button></div></div>` : ''}
       ${due.length ? `<div class="full"><h2 class="section">Da confermare</h2>${due.map(r => {
