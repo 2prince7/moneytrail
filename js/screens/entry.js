@@ -2,15 +2,10 @@
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
 import { esc, money, readAmount, options, segments, today, formatDate, whenInput, backTo } from '../ui.js';
 import { nextOccurrence, shiftMonth } from '../figures.js';
+import { option, dropdown, closedDropdown, accountShown } from '../dropdown.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
-// ---------- Lists that open under their field ----------
-const option = (action, id, selected, content, extra = '') => `<button type="button" data-action="${action}" data-id="${id}" ${extra} aria-pressed="${selected}">${content}</button>`;
-function dropdown(id, label, shown, list) {
-  const open = state.view.draft.open === id;
-  return `<div class="field">${label}<button type="button" class="chosen" data-action="openList" data-id="${id}" aria-expanded="${open}">${shown}</button>${open ? `<div class="menu">${list()}</div>` : ''}</div>`;
-}
 const newName = kind => state.view.adding === kind ? `<div class="inline"><input id="new-category" maxlength="60" autocomplete="off" aria-label="Nome" placeholder="${kind === 'category' ? 'Nuova categoria' : 'Nuova sottocategoria'}"><button type="button" class="ghost" data-action="createCategory">Aggiungi</button></div>`
   : option('addCategory', kind, false, '<span class="icon accent" aria-hidden="true">+</span><span>Nuova</span>');
 
@@ -22,10 +17,10 @@ function categoryFields(d) {
   const named = c => `${categoryIcon(c)}<span>${esc(c.name)}</span>`;
   return dropdown('category', 'Categoria', main ? named(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, named(c))).join('') + newName('category'))
     + (main ? dropdown('subcategory', 'Sottocategoria', chosen === main ? '<span class="dim">Nessuna</span>' : `<span>${esc(chosen.name)}</span>`, () => option('pickSubcategory', main.id, chosen === main, '<span>Nessuna</span>') + subs.map(c => option('pickSubcategory', c.id, c === chosen, `<span>${esc(c.name)}</span>`)).join('') + newName('subcategory'))
-      : '<div class="field">Sottocategoria<button type="button" class="chosen" disabled><span class="dim">Nessuna</span></button></div>');
+      : closedDropdown('Sottocategoria', 'Nessuna'));
 }
 function accountField(name, label, selected) {
-  const shown = a => a ? `<i class="swatch" style="background:${esc(a.color)}"></i><span>${esc(a.name)}</span>` : '<span class="dim">Scegli</span>';
+  const shown = a => a ? accountShown(a) : '<span class="dim">Scegli</span>';
   const accounts = [...active(state.accounts), ...[accountById(selected)].filter(a => a?.archived_at)];
   return dropdown(name, label, shown(accountById(selected)), () => accounts.map(a => option('pickAccount', a.id, a.id === selected, shown(a), `data-name="${name}"`)).join(''));
 }

@@ -413,6 +413,9 @@ textarea { font: inherit; }
 .menu [aria-pressed=true] { background: var(--soft); border-color: var(--accent-text); }
 .menu .inline { grid-column: 1 / -1; margin: 4px; }
 
+.filters .field > input { min-height: 56px; } /* as tall as the lists */
+.filters .field > .menu { box-shadow: 0 12px 34px rgb(0 0 0 / .4); }
+
 /* The open section stands out in the bar at the bottom */
 #tabs button:not(.add) svg { width: 58px; height: 30px; padding: 3px 17px; border-radius: 15px; }
 #tabs [aria-current=page] { font-weight: 750; }
@@ -445,6 +448,8 @@ textarea { font: inherit; }
   .tile > .small { align-self: start; }
   .while-adding { display: none !important; }
   .lists:not(.pay) > :nth-child(3), .lists > :only-child { grid-column: 1 / -1; }
+  .filters .menu { scroll-margin-bottom: 118px; } /* above the bar */
+  .pad:has(.filters .menu) { min-height: 960px; } /* room for the list even with few movements */
   .latest > :nth-child(n+6) { display: none; }
 }
 
@@ -498,6 +503,7 @@ textarea { font: inherit; }
   .home .this-month .flows { flex: 1; align-content: stretch; gap: 12px; font-size: 14px; }
 
   .menu { grid-template-columns: repeat(3, 1fr); }
+  .filters .menu { grid-template-columns: 1fr 1fr; }
   .lists:not(.pay):has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
   .tiles { grid-template-columns: repeat(3, 1fr); }
   #toast { left: calc(50% + 118px); right: auto; bottom: 28px; transform: translateX(-50%); width: 420px; }

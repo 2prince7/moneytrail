@@ -2,7 +2,8 @@
 import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
 import { movements, joinSplits, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
-import { esc, tone, money, signed, returnPercent, dayKey, dayName, options, formatDate, dateOf, today } from '../ui.js';
+import { filterList, accountFilter, closedDropdown } from '../dropdown.js';
+import { esc, tone, money, signed, returnPercent, dayKey, dayName, formatDate, dateOf, today } from '../ui.js';
 
 export function categoryIcon(category) {
   const main = category?.parent_id ? categoryById(category.parent_id) : category;
@@ -102,23 +103,19 @@ export function filterBar() {
 }
 
 // The filter holds one id, of a category or of a subcategory: the second list only shows those of the chosen category.
-export const categoryFilters = () => categorySelects('filter', state.view.filterCategory, [['transfers', 'Solo trasferimenti']]);
-export function categorySelects(field, filterCategory, others = []) {
-  const main = categoryById(filterCategory)?.parent_id ?? filterCategory;
-  const subs = main && main !== 'transfers' ? subcategories(main) : [];
-  return `<label class="field">Categoria<select data-field="${field}" data-column="filterCategory">${options([['', 'Tutte'], ...others, ...mainCategories().map(c => [c.id, c.name])], main)}</select></label>
-    <label class="field">Sottocategoria<select data-field="${field}" data-column="filterCategory" data-sub ${subs.length ? '' : 'disabled'}>${options([[main, main && !subs.length ? 'Nessuna' : 'Tutte'], ...subs.map(s => [s.id, s.name])], filterCategory)}</select></label>`;
+export function categoryFilters(column, others = []) {
+  const selected = state.view[column], main = categoryById(selected)?.parent_id ?? selected, subs = categoryById(main) ? subcategories(main) : [];
+  const named = c => [c.id, `${categoryIcon(c)}<span>${esc(c.name)}</span>`], plain = c => [c.id, `<span>${esc(c.name)}</span>`];
+  return filterList(column, 'Categoria', [['', '<span>Tutte</span>'], ...others, ...mainCategories().map(named)], main)
+    + (subs.length ? filterList(column, 'Sottocategoria', [[main, '<span>Tutte</span>'], ...subs.map(plain)], selected, `${column}-sub`) : closedDropdown('Sottocategoria', categoryById(main) ? 'Nessuna' : 'Tutte'));
 }
 
 export function movementsScreen() {
   const { view } = state;
-  const months = [...new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)))].map(m => [m, monthLabel(m)]);
+  const months = [...new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)))].map(m => [m, `<span>${monthLabel(m)}</span>`]);
   return `<div class="pad"><div id="filter-bar">${filterBar()}</div>
     ${view.filtersOpen ? `<div class="filters"><label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
-    <div class="grid2">
-      <label class="field">Mese<select data-field="filter" data-column="filterMonth">${options([['', 'Tutti'], ...months], view.filterMonth)}</select></label>
-      <label class="field">Conto<select data-field="filter" data-column="filterAccount">${options([['', 'Tutti'], ...state.accounts.map(a => [a.id, a.name])], view.filterAccount)}</select></label>
-    </div>
-    <div class="grid2" id="category-filters">${categoryFilters()}</div></div>` : ''}
+    <div class="grid2 lists">${filterList('filterMonth', 'Mese', [['', '<span>Tutti</span>'], ...months], view.filterMonth)}${accountFilter('filterAccount', 'Tutti')}</div>
+    <div class="grid2 lists">${categoryFilters('filterCategory', [['transfers', `${symbol('arrow-left-right')}<span>Solo trasferimenti</span>`]])}</div></div>` : ''}
     <div id="movement-list">${movementList()}</div></div>`;
 }

@@ -9,7 +9,7 @@ import * as storage from './storage.js';
 import { readSelections, drawSelections } from './slide.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
-import { movementsScreen, movementList, filterBar, categoryFilters } from './screens/movements.js';
+import { movementsScreen, movementList, filterBar } from './screens/movements.js';
 import { entryScreen, shareText, dueText, splitText, splitAmounts } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, nameBadge } from './screens/settings.js';
@@ -115,7 +115,7 @@ function emptyDraft() {
   return { type: 'Spesa', amount: '', differs: false, received: '', // differs: another amount arrives
     categoryId: null, title: '', accountId: last?.id, toId: accounts.find(a => a !== last)?.id, date: today(), time: timeOf(new Date()), note: '', repeat: false, every: '1', unit: 'Mese', spread: false, months: '12', coversFrom: '0',
     split: false, firstId: accounts.find(a => a.voucher_value)?.id ?? accounts.find(a => a !== last)?.id, firstAmount: '', vouchers: 1, // paid with two accounts. vouchers null = the first part is written as an amount
-    open: null, autoTitle: storage.readAuto('autoTitle'), autoTransfer: storage.readAuto('autoTransfer') }; // open: the open list, category | subcategory | accountId | toId
+    autoTitle: storage.readAuto('autoTitle'), autoTransfer: storage.readAuto('autoTransfer') };
 }
 function draftFrom(row, transfer) {
   const date = new Date(row.occurred_at), adjustment = row.kind === 'Rettifica';
@@ -136,8 +136,8 @@ function fillTitle() {
   else draft.title = draft.accountId && draft.toId ? transferTitle(draft.accountId, draft.toId) : '';
 }
 function setCategory(id) {
-  Object.assign(view().draft, { categoryId: id, open: null });
-  view().adding = null;
+  view().draft.categoryId = id;
+  view().openList = view().adding = null;
   fillTitle();
 }
 
@@ -258,12 +258,18 @@ const actions = {
   },
   stepVouchers({ step }) { const { draft } = view(); draft.vouchers = Math.max(1, draft.vouchers + Number(step)); },
   pickSubcategory({ id }) { setCategory(id); },
-  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, open: null, ...(name === 'firstId' && { vouchers: 1 }) }); fillTitle(); },
+  pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, ...(name === 'firstId' && { vouchers: 1 }) }); view().openList = null; fillTitle(); },
   openList({ id }) {
-    const { draft } = view();
-    draft.open = draft.open === id ? null : id;
-    view().adding = null;
-    setTimeout(() => $('.menu')?.scrollIntoView({ block: 'nearest' }));
+    Object.assign(view(), { openList: view().openList === id ? null : id, adding: null });
+    setTimeout(() => {
+      const menu = $('.menu'), chosen = menu?.querySelector('[aria-pressed=true]');
+      if (chosen) menu.scrollTop = chosen.offsetTop - menu.clientHeight / 2; // a long list opens where the choice is
+      menu?.scrollIntoView({ block: 'nearest' });
+    });
+  },
+  pickFilter({ id, column }) {
+    Object.assign(view(), { [column]: id, openList: null, shown: 60 });
+    if (column === 'category') Object.assign(view(), { flow: categoryById(id)?.is_income ? 'Entrata' : 'Spesa', openCategory: filteredCategory() });
   },
   addCategory({ id }) { view().adding = view().adding === id ? null : id; setTimeout(() => $('#new-category')?.focus()); },
   createCategory() {
@@ -335,8 +341,8 @@ const actions = {
 
 // Tapping elsewhere closes the open list. The rest of the form is not redrawn, so the tapped field keeps the focus.
 function closeList() {
-  if (!view().draft?.open) return;
-  view().draft.open = view().adding = null;
+  if (!view().openList) return;
+  view().openList = view().adding = null;
   $('.menu')?.remove();
   $('.chosen[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
 }
@@ -376,7 +382,6 @@ const READ = { // text of the field → value of the column. undefined = not val
 };
 
 const fields = {
-  filter(input) { view()[input.dataset.column] = input.value; view().shown = 60; $('#movement-list').innerHTML = movementList(); $('#filter-bar').innerHTML = filterBar(); if (input.dataset.column === 'filterCategory' && !('sub' in input.dataset)) $('#category-filters').innerHTML = categoryFilters(); },
   async userName(input) {
     const before = state.userName, name = input.value.trim();
     const show = value => { state.userName = value; if ($('#user-name')) { $('#user-name').value = value; $('#name-badge').innerHTML = nameBadge(value); } };
@@ -386,13 +391,6 @@ const fields = {
       show(before);
       toast('Nome non salvato. Controlla la connessione e riprova.');
     }
-  },
-  analysisAccount(input) { view().account = input.value; render(); },
-  analysisCategory(input) {
-    const category = categoryById(input.value);
-    Object.assign(view(), { category: input.value, flow: category?.is_income ? 'Entrata' : 'Spesa' });
-    view().openCategory = filteredCategory();
-    render();
   },
   row(input) {
     const { table, column } = input.dataset, row = openRow(table), text = input.value.trim(), value = READ[column] ? READ[column](text, row, input) : text;

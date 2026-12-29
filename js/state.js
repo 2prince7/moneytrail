@@ -9,6 +9,7 @@ const emptyView = () => ({
   screen: 'home',          // home | movements | entry | analysis | settings | accounts | categories | recurring
   back: 'home',            // where the entry screen returns to
   draft: null,             // what is being added or edited
+  openList: null,          // open list, see js/dropdown.js
   adding: null,            // new category typed inside the entry screen: 'category' | 'subcategory'
   openId: null,            // open account, category or recurring transaction
   search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, filtersOpen: false, // movements

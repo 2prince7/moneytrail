@@ -2,8 +2,9 @@
 // categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
 import { state, accountById, categoryById, inNetWorth } from '../state.js';
 import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, accountHistory, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
-import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, options, segments, formatDate, today } from '../ui.js';
-import { categoryIcon, filterTitle, categoryPath, categorySelects, ageText, returnParts, gainName } from './movements.js';
+import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, segments, formatDate, today } from '../ui.js';
+import { categoryIcon, filterTitle, categoryPath, categoryFilters, ageText, returnParts, gainName } from './movements.js';
+import { accountFilter } from '../dropdown.js';
 import { accountIcon } from './home.js';
 
 const monthName = (month, options = { month: 'long', year: 'numeric' }) => formatDate(month + '-01', options);
@@ -32,8 +33,8 @@ function periodControls() {
   const { period, at } = state.view, now = thisMonth(), last = period === 'month' ? at >= now : at.slice(0, 4) >= now.slice(0, 4);
   return segments('choosePeriod', [['month', 'Mese'], ['year', 'Anno'], ['all', 'Tutto']], period) + (period === 'all' ? '' : stepper(period === 'month' ? monthName(at) : at.slice(0, 4), last));
 }
-const filters = () => !state.view.filtersOpen ? '' : `<div class="filters three"><label class="field">Conto<select data-field="analysisAccount">${options([['', 'Tutti i conti'], ...state.accounts.map(a => [a.id, a.name])], state.view.account)}</select></label>
-    <div class="grid2">${categorySelects('analysisCategory', state.view.category)}</div></div>`;
+const filters = () => !state.view.filtersOpen ? '' : `<div class="filters"><div class="lists">${accountFilter('account', 'Tutti i conti')}</div>
+    <div class="grid2 lists">${categoryFilters('category')}</div></div>`;
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
 const spreadChoice = () => `<div class="mode">${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
   ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal primo mese coperto.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
