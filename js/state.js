@@ -12,7 +12,8 @@ const emptyView = () => ({
   openList: null,          // open list, see js/dropdown.js
   adding: null,            // new category typed inside the entry screen: 'category' | 'subcategory'
   openId: null,            // open account, category or recurring transaction
-  search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, filtersOpen: false, // movements
+  search: '', filterAccount: '', filterCategory: '', filterMonth: '', filterSpread: false, filtersOpen: false, // movements. filterMonth: 2026-12, or 2026 for the whole year
+  filterYear: '',          // the year on show while choosing the month
   shown: 60,               // how many movements are drawn
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all

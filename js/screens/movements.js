@@ -2,7 +2,7 @@
 import { state, accountById, categoryById, mainCategories, subcategories } from '../state.js';
 import { movements, joinSplits, coveredMonths, sum, balances, accountReturn, returnKnown, lastUpdate } from '../figures.js';
 import { iconSvg } from '../choices.js';
-import { filterList, accountFilter, closedDropdown } from '../dropdown.js';
+import { option, dropdown, filterList, accountFilter, closedDropdown } from '../dropdown.js';
 import { esc, tone, money, signed, returnPercent, dayKey, dayName, formatDate, dateOf, today } from '../ui.js';
 
 export function categoryIcon(category) {
@@ -71,7 +71,7 @@ export function found() {
   const { search, filterAccount, filterCategory, filterMonth, filterSpread } = state.view, text = search.trim().toLowerCase();
   return joinSplits(movements().filter(m => {
     const category = categoryById(m.category_id);
-    if (filterMonth && !(filterSpread ? coveredMonths(m).includes(filterMonth) : dayKey(m.occurred_at).startsWith(filterMonth))) return false;
+    if (filterMonth && !(filterSpread ? coveredMonths(m).some(month => month.startsWith(filterMonth)) : dayKey(m.occurred_at).startsWith(filterMonth))) return false;
     if (filterAccount && ![m.account_id, m.from_account_id, m.to_account_id].includes(filterAccount)) return false;
     if (filterCategory === 'transfers') { if (m.type !== 'Trasferimento') return false; }
     else if (filterCategory && m.category_id !== filterCategory && category?.parent_id !== filterCategory) return false;
@@ -90,7 +90,8 @@ export function movementList() {
     ${shown.length < list.length ? '<p class="apart"><button class="ghost" data-action="showMore">Mostra altri</button></p>' : ''}`;
 }
 
-const monthLabel = month => { const text = formatDate(month + '-01', { month: 'long', year: 'numeric' }); return text[0].toUpperCase() + text.slice(1); };
+// a month, or a whole year
+const monthLabel = month => { if (month.length === 4) return month; const text = formatDate(month + '-01', { month: 'long', year: 'numeric' }); return text[0].toUpperCase() + text.slice(1); };
 
 // The title with the button and, even when the filters are closed, what is being filtered.
 export const filterTitle = (title, used) => `<div class="title-row"><h1>${title}</h1><button class="filter-button" data-action="toggleFilters" aria-expanded="${state.view.filtersOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtri${used.length ? `<span class="count">${used.length}</span>` : ''}</button></div>
@@ -110,12 +111,22 @@ export function categoryFilters(column, others = []) {
     + (subs.length ? filterList(column, 'Sottocategoria', [[main, '<span>Tutte</span>'], ...subs.map(plain)], selected, `${column}-sub`) : closedDropdown('Sottocategoria', categoryById(main) ? 'Nessuna' : 'Tutte'));
 }
 
+// The filter holds a month or a whole year. One year at a time, so the list never grows.
+function monthFilter() {
+  const { filterMonth, filterYear } = state.view, months = new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)));
+  const years = [today(), ...months].map(month => +month.slice(0, 4)), year = +filterYear;
+  const pick = (id, text) => option('pickFilter', id, id === filterMonth, text, `data-column="filterMonth" ${id.length === 7 && id !== filterMonth && !months.has(id) ? 'disabled' : ''}`);
+  const move = (step, label, sign, end) => `<button type="button" data-action="moveYear" data-step="${step}" aria-label="${label}" ${end ? 'disabled' : ''}>${sign}</button>`;
+  return dropdown('filterMonth', 'Periodo', `<span>${filterMonth ? monthLabel(filterMonth) : 'Tutto'}</span>`, () => `<div class="period">${move(-1, 'Anno precedente', '‹', year <= Math.min(...years))}<h2>${year}</h2>${move(1, 'Anno successivo', '›', year >= Math.max(...years))}</div>
+    <div class="months">${Array.from({ length: 12 }, (_, i) => { const id = `${year}-${String(i + 1).padStart(2, '0')}`; return pick(id, `<span>${formatDate(id + '-01', { month: 'short' })}</span>`); }).join('')}</div>
+    <div class="whole">${pick(String(year), `<span>Tutto il ${year}</span>`)}${pick('', '<span>Tutto</span>')}</div>`);
+}
+
 export function movementsScreen() {
   const { view } = state;
-  const months = [...new Set(movements().map(m => dayKey(m.occurred_at).slice(0, 7)))].map(m => [m, `<span>${monthLabel(m)}</span>`]);
   return `<div class="pad"><div id="filter-bar">${filterBar()}</div>
     ${view.filtersOpen ? `<div class="filters"><label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
-    <div class="grid2 lists">${filterList('filterMonth', 'Mese', [['', '<span>Tutti</span>'], ...months], view.filterMonth)}${accountFilter('filterAccount', 'Tutti')}</div>
+    <div class="grid2 lists">${monthFilter()}${accountFilter('filterAccount', 'Tutti')}</div>
     <div class="grid2 lists">${categoryFilters('filterCategory', [['transfers', `${symbol('arrow-left-right')}<span>Solo trasferimenti</span>`]])}</div></div>` : ''}
     <div id="movement-list">${movementList()}</div></div>`;
 }

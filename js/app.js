@@ -242,7 +242,7 @@ const actions = {
   showCategory({ id }) {
     const { period, at, account, spread } = view();
     actions.go({ id: 'movements' });
-    Object.assign(view(), { filterCategory: id, filterAccount: account, filterMonth: period === 'month' ? at : '', filterSpread: spread && period === 'month' });
+    Object.assign(view(), { filterCategory: id, filterAccount: account, filterMonth: { month: at, year: at.slice(0, 4) }[period] ?? '', filterSpread: spread && period !== 'all' });
   },
   deleteMovement() {
     const { draft, back } = view(), table = draft.type === 'Trasferimento' ? 'transfer' : 'transaction';
@@ -261,12 +261,14 @@ const actions = {
   pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, ...(name === 'firstId' && { vouchers: 1 }) }); view().openList = null; fillTitle(); },
   openList({ id }) {
     Object.assign(view(), { openList: view().openList === id ? null : id, adding: null });
+    if (id === 'filterMonth') view().filterYear = (view().filterMonth || today()).slice(0, 4);
     setTimeout(() => {
       const menu = $('.menu'), chosen = menu?.querySelector('[aria-pressed=true]');
       if (chosen) menu.scrollTop = chosen.offsetTop - menu.clientHeight / 2; // a long list opens where the choice is
       menu?.scrollIntoView({ block: 'nearest' });
     });
   },
+  moveYear({ step }) { view().filterYear = String(+view().filterYear + Number(step)); },
   pickFilter({ id, column }) {
     Object.assign(view(), { [column]: id, openList: null, shown: 60 });
     if (column === 'category') Object.assign(view(), { flow: categoryById(id)?.is_income ? 'Entrata' : 'Spesa', openCategory: filteredCategory() });
