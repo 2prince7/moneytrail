@@ -155,7 +155,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 /* ---------- Forms ---------- */
 .field { display: block; margin-top: 12px; font-size: 14px; color: var(--dim); }
 .field input, .field select { margin-top: 5px; color: var(--ink); }
-#screen > .pad > .field > *, #screen > .pad > .grid2 > .field > *, .filters .field > *, .controls .field > * { background-color: var(--card); box-shadow: var(--shadow); }
+#screen > .pad > .field > *, #screen > .pad > .grid2 > .field > *, .filters .field > *, .controls .field > *, .new-type input { background-color: var(--card); box-shadow: var(--shadow); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .apart { margin-top: 28px; text-align: center; }
@@ -414,9 +414,6 @@ textarea { font: inherit; }
 .chosen:disabled { opacity: .55; }
 .lists { position: relative; }
 .stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; min-height: 56px; margin-top: 5px; padding: 4px; border-radius: 13px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); text-align: center; }
-/* what is filled in looks hollow, typed or chosen from a list; the buttons are the raised ones */
-.field input:not([type=radio], [type=checkbox]), .pay input, .sub-row input, .inline input, .chosen, .when, .choice summary, .pay output, .stepper { box-shadow: var(--well) !important; }
-:is(.card, .rows) :is(.field > input, .inline input, .chosen, .when, .choice summary) { background-color: color-mix(in srgb, var(--bg) 50%, var(--card)); }
 .stepper b { font-size: 18px; }
 .stepper button { min-height: 48px; padding: 0; border-radius: 10px; background: var(--tint); font-size: 22px; font-weight: 600; }
 .stepper button:disabled { opacity: .45; }
@@ -468,7 +465,6 @@ textarea { font: inherit; }
   :root:not(.keyboard) #app:has(#tabs:not([hidden], .while-adding))::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 62%); pointer-events: none; }
   #screen > .pad { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
   #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
-
 
   .tiles { grid-template-columns: 1fr; gap: 10px; }
   .tile { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 14px 16px; min-height: 76px; }
