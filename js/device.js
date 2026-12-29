@@ -9,14 +9,25 @@ const settle = () => { requestAnimationFrame(backInPlace); setTimeout(backInPlac
 addEventListener('orientationchange', settle);
 document.addEventListener('focusout', settle);
 
-// The iPhone draws the keyboard over the page. Its height goes to the styles, so "Salva" stays right above it.
+// The iPhone draws the keyboard over the page, and also moves the page up. The part still visible goes to the styles,
+// so the whole form stays inside it: "Annulla" at the top, "Salva" right above the keyboard.
 const visible = window.visualViewport, page = document.documentElement;
+let lastHeight = 0;
 function followKeyboard() {
-  const height = Math.round(page.clientHeight - visible.height - visible.offsetTop), open = height > 100; // less than that is a bar of the browser
-  page.style.setProperty('--keyboard', `${open ? height : 0}px`);
-  if (open === page.classList.contains('keyboard')) return;
+  const height = Math.round(visible.height), hidden = page.clientHeight - height, open = hidden > 100; // less than that is a bar of the browser
   page.classList.toggle('keyboard', open);
-  if (open && typing()) document.activeElement.scrollIntoView({ block: 'nearest' }); // the field stays above "Salva"
+  page.style.setProperty('--view-top', `${Math.min(hidden, Math.max(0, Math.round(visible.offsetTop)))}px`);
+  page.style.setProperty('--view-height', `${height}px`);
+  if (open && height !== lastHeight) showField();
+  lastHeight = height;
+}
+// The field being written stays between the two bars
+function showField() {
+  const screen = document.querySelector('#screen'), field = document.activeElement;
+  if (!typing() || !screen.contains(field) || !screen.querySelector('.save-bar')) return;
+  const { top, bottom } = field.getBoundingClientRect(), highest = screen.querySelector('.top-bar').getBoundingClientRect().bottom + 30, lowest = screen.querySelector('.save-bar').getBoundingClientRect().top - 14;
+  if (bottom > lowest) screen.scrollTop += bottom - lowest;
+  else if (top < highest) screen.scrollTop -= highest - top;
 }
 visible?.addEventListener('resize', followKeyboard);
 visible?.addEventListener('scroll', followKeyboard);

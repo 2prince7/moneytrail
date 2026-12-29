@@ -98,8 +98,8 @@ select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-o
 .top-bar { position: sticky; top: 0; z-index: 3; margin: -20px -16px 0; padding: 14px 16px 6px; background: var(--bg); }
 .save-bar { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 #screen:has(.save-bar) { scroll-padding: 70px 0 calc(100px + env(safe-area-inset-bottom)); }
-/* with the keyboard open the form ends above it. --keyboard: see js/device.js */
-.keyboard #app:has(.save-bar) { height: calc(100% - var(--keyboard)); }
+/* with the keyboard open the form takes only the part of the page still visible: see js/device.js */
+.keyboard #app:has(.save-bar) { top: var(--view-top); height: var(--view-height); }
 .keyboard .save-bar { padding-bottom: 12px; }
 .back { padding: 0 14px 0 4px; font-weight: 600; color: var(--accent-text); }
 /* Rare or delicate actions: small and away from other buttons */
