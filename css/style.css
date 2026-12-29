@@ -271,9 +271,7 @@ textarea { font: inherit; }
 .brand, #tabs .add span { display: none; }
 
 .pad > .hero { margin: 0 0 14px; }
-.pad > .hero { position: relative; }
 .hero h1.num { white-space: nowrap; }
-.detail { position: absolute; top: 12px; right: 12px; min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 650; border-radius: 13px; background: color-mix(in srgb, var(--card) 60%, transparent); }
 .changes { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; }
 .this-month .flows { margin: 12px 0 0; }
 .this-month .flows > * { background: var(--soft); box-shadow: none; }
@@ -420,8 +418,6 @@ textarea { font: inherit; }
   #screen > .pad { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
   #toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
-  /* plain text on the line of the title, away from the amount */
-  .detail { top: 11px; right: 6px; background: none; color: var(--accent-text); font-weight: 600; }
 
   .tiles { grid-template-columns: 1fr; gap: 10px; }
   .tile { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 14px 16px; min-height: 76px; }

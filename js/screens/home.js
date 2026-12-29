@@ -15,7 +15,7 @@ export function homeScreen() {
   const change = (period, label) => { const c = netWorthChange(period); return c.ratio === null ? '' : `<span><b class="${tone(c.change)}">${signedPercent(c.ratio)}</b> ${label}</span>`; };
   const flow = (id, label, value, color) => `<button data-action="openAnalysis" data-section="categories" data-flow="${id}">${label}<span class="num ${color}">${moneyShort(value)}</span></button>`;
   return `<div class="pad columns home">
-      <div class="hero"><button class="detail" data-action="openAnalysis" data-section="worth">Dettaglio ›</button><p>Patrimonio</p><h1 class="num">${money(netWorth())}</h1>
+      <div class="hero"><p>Patrimonio</p><h1 class="num">${money(netWorth())}</h1>
         <p class="small changes">${change(month, 'questo mese')}${change(month.slice(0, 4), 'quest\'anno')}</p>
         ${types.length > 1 ? `<div class="groups">${types.map(([name, list]) => `<p>${esc(name)}<span class="num">${moneyShort(sum(list.map(a => values.get(a.id))))}</span></p>`).join('')}</div>` : ''}</div>
       <div class="card padded this-month"><h2 class="month">${formatDate(today(), { month: 'long', year: 'numeric' })}</h2>
