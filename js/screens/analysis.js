@@ -38,7 +38,8 @@ const filters = () => !state.view.filtersOpen ? '' : `<div class="filters"><div 
 // Expenses with "Copre più mesi": all in the month of the payment, or divided over the months they cover
 const spreadChoice = () => `<div class="mode">${segments('chooseSpread', [['', 'Effettivo'], ['1', 'Ripartito']], state.view.spread ? '1' : '')}</div>
   ${state.view.spread ? `<p class="dim small hint">${state.transactions.some(t => t.covers_months) ? 'Le spese che coprono più mesi sono ripartite in quote mensili, a partire dal primo mese coperto.' : 'Nessuna spesa da ripartire. Attiva "Copre più mesi" quando aggiungi o modifichi una spesa.'}</p>` : ''}`;
-const track = (value, largest, color = '') => `<span class="track"><i style="width:${Math.max(0.5, value / largest * 100)}%${color && `;background:${color}`}"></i></span>`;
+// Filled as much as the percentage written next to it
+const track = (value, total, color = '') => `<span class="track"><i style="width:${Math.min(100, Math.max(0, value / total * 100 || 0))}%${color && `;background:${color}`}"></i></span>`;
 const line = (name, share, value, small) => `<span class="line"><span>${name}</span><span class="dim small">${share}</span><span class="num"${small ? ' style="font-size:15px"' : ''}>${money(value)}</span></span>`;
 
 // ---------- Categories ----------
@@ -51,7 +52,7 @@ function categoryTotals(total) {
 }
 // In the view of a year: "80,12 € al mese" next to the bar
 const averageText = value => `${Math.abs(value) < 100 ? money(value) : moneyShort(value)}/mese`;
-const barLine = (value, largest, color, months) => months ? `<span class="with-average">${track(value, largest, color)}<span class="dim small num">${averageText(value / months)}</span></span>` : track(value, largest, color);
+const barLine = (value, total, color, months) => months ? `<span class="with-average">${track(value, total, color)}<span class="dim small num">${averageText(value / months)}</span></span>` : track(value, total, color);
 
 // The year at a glance: what an average month looks like
 function averageMonth(months, income, spent) {
@@ -70,8 +71,8 @@ function categoriesSection() {
     ${months && !only && (income || spent) ? averageMonth(months, income, spent) : ''}
     ${list.length ? `<ul class="rows bars">${list.map(c => {
       const category = categoryById(c.id), open = openCategory === c.id;
-      return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${barLine(c.total, list[0].total, color, months)}</span></button>
-        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id && c.subs.length > 1 ? 'Nessuna sottocategoria' : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${barLine(s.total, list[0].total, color, months)}</button>`).join('')}</div>` : ''}</li>`;
+      return `<li><button data-action="openBar" data-id="${c.id}" aria-expanded="${open}">${categoryIcon(category)}<span>${line(esc(category?.name), percent(c.total, total), c.total)}${barLine(c.total, total, color, months)}</span></button>
+        ${open ? `<div class="sub">${c.subs.map(s => `<button data-action="showCategory" data-id="${s.id}">${line(s.id === c.id && c.subs.length > 1 ? 'Nessuna sottocategoria' : esc(categoryById(s.id)?.name), percent(s.total, c.total), s.total, true)}${barLine(s.total, c.total, color, months)}</button>`).join('')}</div>` : ''}</li>`;
     }).join('')}</ul>` : `<p class="dim" style="padding:0 4px">Nessuna ${flow === 'Spesa' ? 'uscita' : 'entrata'} in questo periodo.</p>`}`;
 }
 
@@ -164,9 +165,9 @@ function compositionCard(period) {
   return `<div class="card padded"><h3>Com'è composto</h3>
       <div class="donut"><svg viewBox="0 0 120 120" role="img" aria-label="Patrimonio per tipo di conto">${ring}</svg><p><span class="dim small">Totale</span><span class="num">${moneyShort(sum(types.map(t => t.total)))}</span></p></div></div>
     <ul class="rows bars">${types.map(t => {
-      const open = openCategory === t.id, largest = Math.max(...t.accounts.map(a => values.get(a.id)), 0.01);
+      const open = openCategory === t.id;
       return `<li><button data-action="openBar" data-id="${t.id}" aria-expanded="${open}"><i class="dot" style="background:${t.color}"></i><span>${line(esc(t.name), share(t.total), t.total)}</span></button>
-        ${open ? `<div class="sub">${t.accounts.map(a => `<button data-action="showAccount" data-id="${a.id}">${line(esc(a.name), share(values.get(a.id)), values.get(a.id), true)}${track(values.get(a.id), largest, t.color)}</button>`).join('')}</div>` : ''}</li>`;
+        ${open ? `<div class="sub">${t.accounts.map(a => `<button data-action="showAccount" data-id="${a.id}">${line(esc(a.name), share(values.get(a.id)), values.get(a.id), true)}${track(values.get(a.id), whole, t.color)}</button>`).join('')}</div>` : ''}</li>`;
     }).join('')}</ul>`;
 }
 
