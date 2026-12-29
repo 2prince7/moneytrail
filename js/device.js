@@ -10,7 +10,7 @@ addEventListener('orientationchange', settle);
 document.addEventListener('focusout', settle);
 
 // The iPhone draws the keyboard over the page, and also moves the page up. The part still visible goes to the styles,
-// so the whole form stays inside it: "Annulla" at the top, "Salva" right above the keyboard.
+// so the whole page stays inside it: the way back at the top, "Salva" right above the keyboard.
 const visible = window.visualViewport, page = document.documentElement;
 let lastHeight = 0;
 function followKeyboard() {
@@ -21,11 +21,11 @@ function followKeyboard() {
   if (open && height !== lastHeight) showField();
   lastHeight = height;
 }
-// The field being written stays between the two bars
+// The field being written stays between the bar at the top and "Salva", or the keyboard
 function showField() {
-  const screen = document.querySelector('#screen'), field = document.activeElement;
-  if (!typing() || !screen.contains(field) || !screen.querySelector('.save-bar')) return;
-  const { top, bottom } = field.getBoundingClientRect(), highest = screen.querySelector('.top-bar').getBoundingClientRect().bottom + 30, lowest = screen.querySelector('.save-bar').getBoundingClientRect().top - 14;
+  const screen = document.querySelector('#screen'), field = document.activeElement, bar = screen.querySelector('.top-bar'), save = screen.querySelector('.save-bar');
+  if (!typing() || !screen.contains(field) || !bar) return;
+  const { top, bottom } = field.getBoundingClientRect(), highest = bar.getBoundingClientRect().bottom + 30, lowest = (save ? save.getBoundingClientRect().top : screen.getBoundingClientRect().bottom) - 14;
   if (bottom > lowest) screen.scrollTop += bottom - lowest;
   else if (top < highest) screen.scrollTop -= highest - top;
 }

@@ -1,6 +1,6 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, money, readAmount, options, segments, today, formatDate, whenInput } from '../ui.js';
+import { esc, money, readAmount, options, segments, today, formatDate, whenInput, backTo } from '../ui.js';
 import { nextOccurrence, shiftMonth } from '../figures.js';
 import { categoryIcon } from './movements.js';
 
@@ -75,7 +75,7 @@ export function entryScreen() {
   const { draft: d, back } = state.view;
   const field = (name, label, content) => `<label class="field">${label}${content}</label>`;
   const adjustment = d.type === 'Rettifica', transfer = d.type === 'Trasferimento', split = d.type === 'Spesa' && d.split;
-  return `<form class="pad narrow" data-form="entry"><div class="top-bar"><button type="button" class="back" data-action="go" data-id="${back}">‹ Annulla</button></div>
+  return `<form class="pad narrow" data-form="entry">${backTo(back, 'Annulla')}
     ${d.id ? `<h1>${adjustment ? 'Rettifica saldo' : KIND_NAMES[d.type]}</h1>` : ''}
     ${adjustment || (d.id && transfer) ? '' : segments('chooseType', d.id ? TYPES.slice(0, 2) : TYPES, d.type)}
     <div class="amount ${{ Spesa: 'minus', Entrata: 'plus' }[d.type] ?? ''}"><input id="amount" data-draft="amount" inputmode="${adjustment ? 'text' : 'decimal'}" autocomplete="off" aria-label="Importo in euro" placeholder="0" value="${esc(d.amount)}"><span>€</span></div>
