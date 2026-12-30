@@ -423,12 +423,16 @@ button.hero { display: flex; flex-direction: column; align-items: stretch; width
 .pay > p:empty { display: none; }
 .pay output { background: var(--tint); color: var(--ink); font-weight: 600; }
 .menu { position: absolute; z-index: 2; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; max-height: min(380px, 55vh); overflow-y: auto; overscroll-behavior: contain; margin-top: 6px; padding: 6px; border-radius: 18px; background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 12px 34px rgb(0 0 0 / .24); scroll-margin: 20px; }
-.menu > button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 8px; border: 2px solid transparent; border-radius: 13px; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.2; }
-.menu > button > span:last-child { overflow-wrap: anywhere; }
+.menu > button, .foot > button { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 8px; border: 2px solid transparent; border-radius: 13px; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.menu > button > span:last-child, .foot > button > span:last-child { overflow-wrap: anywhere; }
 .menu > button > span:only-child { padding-left: 6px; }
 .menu .icon { width: 36px; height: 36px; border-radius: 11px; font-size: 16px; }
 .menu [aria-pressed=true] { background: var(--soft); border-color: var(--accent-text); }
 .menu .inline { grid-column: 1 / -1; margin: 4px; }
+/* "Nessuna" and "Nuova", apart from the names above them */
+.foot { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.foot:not(:first-child) { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.icon.none { --group: var(--dim); }
 
 .filters .field > input { min-height: 56px; } /* as tall as the lists */
 /* The months of one year */
@@ -543,7 +547,7 @@ button.hero { display: flex; flex-direction: column; align-items: stretch; width
 @media (hover: hover) {
   .rows:not(.bars) > li:not(.fold):has(> button):hover, .fold > button:hover, .bars > li > button:hover, .flows button:hover, .sub button:hover, #tabs button:not(.add, [aria-current=page]):hover { background: var(--soft); }
   .main:hover, #tabs .add:hover { filter: brightness(1.12); }
-  .tile:hover, .menu > button:hover, .list label:hover .shown, .chips button:hover { background: var(--soft); }
+  .tile:hover, .menu > button:hover, .foot > button:hover, .list label:hover .shown, .chips button:hover { background: var(--soft); }
 }
 
 /* ---------- Phone held sideways ----------

@@ -263,7 +263,7 @@ const actions = {
     Object.assign(view(), { openList: view().openList === id ? null : id, adding: null });
     if (id === 'filterMonth') view().filterYear = (view().filterMonth || today()).slice(0, 4);
     setTimeout(() => {
-      const menu = $('.menu'), chosen = menu?.querySelector('[aria-pressed=true]');
+      const menu = $('.menu'), chosen = menu?.querySelector('[aria-pressed=true]:not(.foot *)');
       if (chosen) menu.scrollTop = chosen.offsetTop - menu.clientHeight / 2; // a long list opens where the choice is
       menu?.scrollIntoView({ block: 'nearest' });
     });

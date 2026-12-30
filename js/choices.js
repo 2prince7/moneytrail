@@ -68,6 +68,7 @@ export const ICONS = Object.keys(SHAPES);
 export const iconLabel = name => SHAPES[name]?.[0];
 // Used by the app itself, not offered in the list
 const OTHERS = {
+  'none': '<circle cx="12" cy="12" r="9"/><path d="M18.4 5.6 5.6 18.4"/>',
   'arrow-left-right': '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
   'scale': '<path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/>',
 };

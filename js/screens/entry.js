@@ -3,6 +3,7 @@ import { state, active, accountById, categoryById, mainCategories, subcategories
 import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo, TITLE } from '../ui.js';
 import { nextOccurrence, shiftMonth, monthsCovered } from '../figures.js';
 import { option, dropdown, closedDropdown, accountShown, choiceList, named } from '../dropdown.js';
+import { iconSvg } from '../choices.js';
 import { categoryIcon } from './movements.js';
 
 const TYPES = ['Spesa', 'Entrata', 'Trasferimento'].map(id => [id, KIND_NAMES[id]]);
@@ -16,7 +17,8 @@ function categoryFields(d) {
   const subs = main ? subcategories(main.id).filter(c => !c.archived_at || c === chosen) : [];
   const shown = c => `${categoryIcon(c)}<span>${esc(c.name)}</span>`;
   return dropdown('category', 'Categoria', main ? shown(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, shown(c))).join('') + newName('category'))
-    + (main ? dropdown('subcategory', 'Sottocategoria', chosen === main ? '<span class="dim">Nessuna</span>' : `<span>${esc(chosen.name)}</span>`, () => option('pickSubcategory', main.id, chosen === main, '<span>Nessuna</span>') + subs.map(c => option('pickSubcategory', c.id, c === chosen, `<span>${esc(c.name)}</span>`)).join('') + newName('subcategory'))
+    + (main ? dropdown('subcategory', 'Sottocategoria', chosen === main ? '<span class="dim">Nessuna</span>' : `<span>${esc(chosen.name)}</span>`, () => subs.map(c => option('pickSubcategory', c.id, c === chosen, `<span>${esc(c.name)}</span>`)).join('')
+      + `<div class="foot">${option('pickSubcategory', main.id, chosen === main, `<span class="icon none">${iconSvg('none')}</span><span>Nessuna</span>`)}${newName('subcategory')}</div>`)
       : closedDropdown('Sottocategoria', 'Nessuna'));
 }
 function accountField(name, label, selected) {
