@@ -99,7 +99,7 @@ export const filterTitle = (title, used) => `<div class="title-row"><h1>${title}
 export const categoryPath = id => { const category = categoryById(id); return [categoryById(category?.parent_id)?.name, category?.name].filter(Boolean).join(' › '); };
 export function filterBar() {
   const { search, filterMonth, filterSpread, filterAccount, filterCategory } = state.view;
-  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche ripartite)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Solo trasferimenti' : filterCategory && categoryPath(filterCategory)].filter(Boolean);
+  const used = [search.trim() && `“${search.trim()}”`, filterMonth && monthLabel(filterMonth) + (filterSpread ? ' (anche ripartite)' : ''), filterAccount && accountById(filterAccount)?.name, filterCategory === 'transfers' ? 'Trasferimenti' : filterCategory && categoryPath(filterCategory)].filter(Boolean);
   return filterTitle('Movimenti', used);
 }
 
@@ -127,6 +127,6 @@ export function movementsScreen() {
   return `<div class="pad"><div id="filter-bar">${filterBar()}</div>
     ${view.filtersOpen ? `<div class="filters"><label class="field">Cerca<input id="search" type="search" autocomplete="off" placeholder="es. supermercato" value="${esc(view.search)}"></label>
     <div class="grid2 lists">${monthFilter()}${accountFilter('filterAccount', 'Tutti')}</div>
-    <div class="grid2 lists">${categoryFilters('filterCategory', [['transfers', `${symbol('arrow-left-right')}<span>Solo trasferimenti</span>`]])}</div></div>` : ''}
+    <div class="grid2 lists">${categoryFilters('filterCategory', [['transfers', `${symbol('arrow-left-right')}<span>Trasferimenti</span>`]])}</div></div>` : ''}
     <div id="movement-list">${movementList()}</div></div>`;
 }
