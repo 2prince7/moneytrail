@@ -16,7 +16,7 @@ function categoryFields(d) {
   const list = mainCategories().filter(c => c === main || (!c.archived_at && c.is_income === (d.type === 'Entrata')));
   const subs = main ? subcategories(main.id).filter(c => !c.archived_at || c === chosen) : [];
   const shown = c => `${categoryIcon(c)}<span>${esc(c.name)}</span>`;
-  return dropdown('category', 'Categoria', main ? shown(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, shown(c))).join('') + newName('category'))
+  return dropdown('category', 'Categoria', main ? shown(main) : '<span class="dim">Scegli</span>', () => list.map(c => option('pickCategory', c.id, c === main, shown(c))).join('') + `<div class="foot">${newName('category')}</div>`)
     + (main ? dropdown('subcategory', 'Sottocategoria', chosen === main ? '<span class="dim">Nessuna</span>' : `<span>${esc(chosen.name)}</span>`, () => subs.map(c => option('pickSubcategory', c.id, c === chosen, `<span>${esc(c.name)}</span>`)).join('')
       + `<div class="foot">${option('pickSubcategory', main.id, chosen === main, `<span class="icon none">${iconSvg('none')}</span><span>Nessuna</span>`)}${newName('subcategory')}</div>`)
       : closedDropdown('Sottocategoria', 'Nessuna'));
