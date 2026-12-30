@@ -107,7 +107,9 @@ export function filterBar() {
 export function categoryFilters(column, others = []) {
   const selected = state.view[column], main = categoryById(selected)?.parent_id ?? selected, subs = categoryById(main) ? subcategories(main) : [];
   const named = c => [c.id, `${categoryIcon(c)}<span>${esc(c.name)}</span>`], plain = c => [c.id, `<span>${esc(c.name)}</span>`];
-  return filterList(column, 'Categoria', [['', '<span>Tutte</span>'], ...others, ...mainCategories().map(named)], main)
+  // two groups, in the order chosen in the settings, the archived ones last as there
+  const group = (title, isIncome) => { const list = mainCategories().filter(c => c.is_income === isIncome).sort((a, b) => !!a.archived_at - !!b.archived_at); return list.length ? [[null, title], ...list.map(named)] : []; };
+  return filterList(column, 'Categoria', [['', '<span>Tutte</span>'], ...others, ...group('Uscite', false), ...group('Entrate', true)], main)
     + (subs.length ? filterList(column, 'Sottocategoria', [[main, '<span>Tutte</span>'], ...subs.map(plain)], selected, `${column}-sub`) : closedDropdown('Sottocategoria', categoryById(main) ? 'Nessuna' : 'Tutte'));
 }
 

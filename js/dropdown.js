@@ -12,9 +12,9 @@ export const closedDropdown = (label, text) => `<div class="field">${label}<butt
 
 export const accountShown = account => `<i class="swatch" style="background:${esc(account.color)}"></i><span>${esc(account.name)}</span>`;
 
-// A filter: "column" is the value of state.view that it changes, "rows" are [id, content]. The first row is the one that filters nothing.
+// A filter: "column" is the value of state.view that it changes, "rows" are [id, content]. The first row is the one that filters nothing. A row with a null id is the title of a group.
 export const filterList = (column, label, rows, selected, name = column) =>
-  dropdown(name, label, (rows.find(([id]) => id === selected) ?? rows[0])[1], () => rows.map(([id, content]) => option('pickFilter', id, id === selected, content, `data-column="${column}"`)).join(''));
+  dropdown(name, label, (rows.find(([id]) => id === selected) ?? rows[0])[1], () => rows.map(([id, content]) => id === null ? `<p class="group">${content}</p>` : option('pickFilter', id, id === selected, content, `data-column="${column}"`)).join(''));
 export const accountFilter = (column, all) => filterList(column, 'Conto', [['', `<span>${all}</span>`], ...state.accounts.map(a => [a.id, accountShown(a)])], state.view[column]);
 
 // The same look for the fields of a form. It opens without redrawing the page, so what is being typed stays there.
