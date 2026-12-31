@@ -143,6 +143,22 @@ export function netWorthChange(period) {
   return { start, end, change, ratio: Math.abs(start) >= 0.01 ? change / Math.abs(start) : null };
 }
 
+// Where that change comes from: saved + gain + adjustments + between = change. For everything, the first month is left out here too.
+// Opening balances and contributions paid in from outside are adjustments: nobody earned or saved them.
+export function changeSources(period) {
+  const first = period ? '' : netWorthHistory()[0]?.month, counts = id => inNetWorth(accountById(id));
+  const within = row => happened(row) && (period ? inPeriod(row, period) : dayKey(row.occurred_at).slice(0, 7) > first);
+  const rows = state.transactions.filter(t => within(t) && counts(t.account_id)), transfers = state.transfers.filter(within), total = list => sum(list.map(t => t.amount));
+  const isGain = t => t.kind === 'Rettifica' && accountById(t.account_id)?.tracks_return && !t.is_opening && !t.is_contribution;
+  return {
+    saved: total(rows.filter(t => t.kind !== 'Rettifica')),
+    gain: total(rows.filter(isGain)),
+    adjustments: rows.filter(t => t.kind === 'Rettifica' && !isGain(t)),
+    differences: sum(transfers.filter(t => counts(t.from_account_id) && counts(t.to_account_id)).flatMap(t => [received(t), -t.amount])),
+    apart: sum(transfers.filter(t => counts(t.from_account_id) !== counts(t.to_account_id)).map(t => counts(t.to_account_id) ? received(t) : -t.amount)), // to and from the accounts kept apart
+  };
+}
+
 // ---------- Return ----------
 // Splits what happened to an account in a period: start + deposits + flows + gain = end.
 export function accountReturn(accountId, period) {

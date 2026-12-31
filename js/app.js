@@ -303,7 +303,7 @@ const actions = {
     Object.assign(view(), { at: at > now ? now : at, openCategory: filteredCategory() }, id.length === 4 ? { period: 'year' } : { period: 'month', section: 'categories' });
     $('#screen').scrollTop = 0;
   },
-  chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: id === 'worth' ? null : filteredCategory() }); $('#screen').scrollTop = 0; },
+  chooseSection({ id }) { Object.assign(view(), { section: id, openCategory: id === 'worth' ? null : filteredCategory(), sourcesOpen: false, adjustmentsOpen: false }); $('#screen').scrollTop = 0; },
   // from the Home or from one month of the trend: always starts from a known period
   openAnalysis({ section, flow = 'Spesa', at = today().slice(0, 7) }) {
     const account = view().screen === 'analysis' ? view().account : '';
@@ -315,6 +315,8 @@ const actions = {
   movePeriod({ step }) { movePeriod(+step); view().openCategory = null; },
   chooseSpread({ id }) { view().spread = !!id; },
   chooseFlow({ id }) { Object.assign(view(), { flow: id, openCategory: null }); },
+  openSources() { Object.assign(view(), { sourcesOpen: !view().sourcesOpen, adjustmentsOpen: false }); },
+  openAdjustments() { view().adjustmentsOpen = !view().adjustmentsOpen; },
   openBar({ id }) { view().openCategory = view().openCategory === id ? null : id; },
 
   // Accounts, categories and recurring transactions

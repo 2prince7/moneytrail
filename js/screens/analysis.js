@@ -1,8 +1,8 @@
 // Analysis, from the general to the detail. Three sections:
 // categories (period → category → subcategory → movements), trend (years → months), net worth (type of account → accounts).
 import { state, accountById, categoryById, inNetWorth } from '../state.js';
-import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, balances, accountReturn, accountHistory, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
-import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, segments, formatDate, today } from '../ui.js';
+import { flows, byCategory, monthsOfYear, flowSteps, netWorthHistory, netWorthChange, changeSources, balances, accountReturn, accountHistory, returnKnown, periodEnd, sum, shiftMonth } from '../figures.js';
+import { esc, money, moneyShort, signed, signedPercent, returnPercent, tone, plural, segments, formatDate, today } from '../ui.js';
 import { categoryIcon, filterTitle, categoryPath, categoryFilters, ageText, returnParts, gainName } from './movements.js';
 import { accountFilter } from '../dropdown.js';
 import { accountIcon } from './home.js';
@@ -145,7 +145,30 @@ function worthSection() {
   return `<div class="controls two">${periodControls()}</div>
     <div class="flows four"><p>Inizio periodo<span class="num">${moneyShort(start)}</span></p><p>Fine periodo<span class="num">${moneyShort(end)}</span></p>
       <p>Variazione<span class="num ${tone(change)}">${change > 0 ? '+' : ''}${moneyShort(change)}</span></p><p>Variazione %<span class="num ${tone(change)}">${signedPercent(ratio)}</span></p></div>
-    <div class="columns"><div>${compositionCard(period)}</div><div>${historyCard()}${returnsCard(period)}${apartCards(period)}</div></div>`;
+    <div class="columns"><div>${sourcesCard(period, change)}${compositionCard(period)}</div><div>${historyCard()}${returnsCard(period)}${apartCards(period)}</div></div>`;
+}
+
+// What the change is made of. Closed at first, and so are the adjustments inside it.
+const arrow = '<svg class="arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"/></svg>';
+const amountLine = (name, value) => `<p class="line"><span>${name}</span><span class="num ${tone(value)}">${signed(value)}</span></p>`;
+function sourcesCard(period, change) {
+  const { saved, gain, adjustments, differences, apart } = changeSources(period), { sourcesOpen, adjustmentsOpen } = state.view;
+  if (![saved, gain, differences, apart].some(Boolean) && !adjustments.length) return '';
+  const optional = (name, value) => value ? amountLine(name, value) : '', adjusted = sum(adjustments.map(t => t.amount));
+  return `<div class="card sources"><button data-action="openSources" aria-expanded="${sourcesOpen}"><h3>Da dove arriva la variazione</h3>${arrow}</button>
+    ${sourcesOpen ? `<div class="inside">${amountLine('Risparmio', saved)}${optional('Rendimento', gain)}
+      ${adjustments.length ? `<button class="line" data-action="openAdjustments" aria-expanded="${adjustmentsOpen}"><span>Rettifiche${arrow}</span><span class="num ${tone(adjusted)}">${signed(adjusted)}</span></button>
+      ${adjustmentsOpen ? `<div class="detail">${adjustmentLines(adjustments)}</div>` : ''}` : ''}
+      ${optional('Differenze nei trasferimenti', differences)}${optional('Da e verso conti esclusi', apart)}
+      <div class="total">${amountLine('Variazione', change)}</div></div>` : ''}</div>`;
+}
+// The largest ones with a name. The others, and those without a title, are added up in the last line.
+const NAMED = 6;
+function adjustmentLines(list) {
+  const nameOf = t => t.title || (t.is_opening ? `Saldo iniziale ${accountById(t.account_id)?.name}` : t.is_contribution ? 'Contributi versati' : '');
+  const named = list.filter(nameOf).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).slice(0, NAMED), others = list.filter(t => !named.includes(t));
+  return named.map(t => amountLine(esc(nameOf(t)), t.amount)).join('')
+    + (others.length ? amountLine(named.length ? others.length === 1 ? 'Altra correzione' : `Altre ${others.length} correzioni` : plural(others.length, 'correzione', 'correzioni'), sum(others.map(t => t.amount))) : '');
 }
 
 function compositionCard(period) {

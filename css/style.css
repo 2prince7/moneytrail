@@ -348,6 +348,20 @@ button.hero { display: flex; flex-direction: column; align-items: stretch; width
 .bars .parts button { width: auto; padding: 0 14px; border-radius: 13px; }
 .new-type { margin: 10px 0 24px; }
 
+/* Where the change of the net worth comes from */
+.sources > .inside { padding: 0 16px 14px; }
+.sources .line { width: 100%; padding: 5px 0; font-size: 15px; text-align: left; }
+.sources .line > :first-child { font-weight: 400; }
+.sources .num { font-size: 16px; }
+.sources button.line { min-height: 44px; margin: -6px 0; align-items: center; border-radius: 0; }
+.sources button.line .arrow { margin-left: 7px; vertical-align: -1px; }
+.sources .detail { margin: 2px 0 5px; padding: 5px 12px; border-radius: 13px; background: var(--soft); }
+.sources .detail .line { padding: 3px 0; font-size: 14px; }
+.sources .detail .line > :first-child { color: var(--dim); }
+.sources .detail .num { font-size: 14px; }
+.sources .total { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
+.sources .total .line > :first-child { font-weight: 650; }
+
 /* An (i) that opens an explanation below: at the end of a switch, or next to a title */
 .info summary { cursor: pointer; list-style: none; }
 .info summary::-webkit-details-marker { display: none; }
@@ -384,8 +398,8 @@ button.hero { display: flex; flex-direction: column; align-items: stretch; width
 .set input:checked + .shown { border-color: var(--accent-text); }
 .set input:focus-visible + .shown { outline: 2.5px solid var(--accent-text); outline-offset: 2px; }
 .sub-row .ghost { width: 40px; padding: 0; }
-.fold .arrow { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.fold > [aria-expanded="true"] .arrow { transform: rotate(-90deg); }
+.arrow { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[aria-expanded="true"] > .arrow, [aria-expanded="true"] > span > .arrow { transform: rotate(-90deg); }
 .grid2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 
 /* A choice among names: the options float over the page, like .menu */

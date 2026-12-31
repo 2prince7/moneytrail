@@ -22,6 +22,7 @@ const emptyView = () => ({
   section: 'categories',   // analysis: categories | trend | worth
   period: 'month', at: today().slice(0, 7), // month | year | all
   flow: 'Spesa', account: '', category: '', openCategory: null, // category: also a subcategory
+  sourcesOpen: false, adjustmentsOpen: false, // net worth: where the change comes from, and its adjustments
   spread: false,           // expenses that cover several months: false = when paid, true = divided over the months
 });
 
