@@ -10,7 +10,7 @@ import { readSelections, drawSelections } from './slide.js';
 import { loginScreen, login } from './screens/login.js';
 import { homeScreen } from './screens/home.js';
 import { movementsScreen, movementList, filterBar } from './screens/movements.js';
-import { entryScreen, shareText, dueText, splitText, splitAmounts } from './screens/entry.js';
+import { entryScreen, shareText, dueText, splitText, splitAmounts, loadedVoucher, voucherAmount, voucherCount, loadText } from './screens/entry.js';
 import { analysisScreen, movePeriod, pointAtChart, clearCharts } from './screens/analysis.js';
 import { settingsScreen, homeSetupScreen, nameBadge } from './screens/settings.js';
 import { accountsScreen, categoriesScreen, recurringScreen } from './screens/manage.js';
@@ -257,6 +257,11 @@ const actions = {
     setCategory(same ? categoryId : id);
   },
   stepVouchers({ step }) { const { draft } = view(); draft.vouchers = Math.max(1, draft.vouchers + Number(step)); },
+  stepLoad({ step }) { // from an amount that is not a whole number of vouchers, to the nearest one in that direction
+    const { draft } = view(), voucher = loadedVoucher(draft), exact = (readAmount(draft.amount) ?? 0) / voucher;
+    const count = voucherCount(draft, voucher) || (step > 0 ? Math.floor(exact) : Math.ceil(exact));
+    draft.amount = voucherAmount(String(count + Number(step)), voucher);
+  },
   pickSubcategory({ id }) { setCategory(id); },
   pickAccount({ id, name }) { Object.assign(view().draft, { [name]: id, ...(name === 'firstId' && { vouchers: 1 }) }); view().openList = null; fillTitle(); },
   openList({ id }) {
@@ -478,6 +483,12 @@ function editDraft(input, finished) {
   if (name === 'title' && draft[autoName(draft)]) { // written by hand: this time it is not filled
     draft[autoName(draft)] = false;
     $('#auto-title').checked = false;
+  }
+  if ($('#load')) {
+    const voucher = loadedVoucher(draft);
+    if (name === 'count') $('#amount').value = draft.amount = voucherAmount(input.value.trim(), voucher);
+    if (name === 'amount') $('#count').value = voucherCount(draft, voucher) || '';
+    $('#load').textContent = loadText(draft);
   }
   if ($('#split')) { $('#split').textContent = splitText(draft); $('#rest').textContent = money(Math.max(0, splitAmounts(draft).rest)); }
   if ($('#share')) $('#share').textContent = shareText(draft);

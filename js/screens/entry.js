@@ -1,6 +1,6 @@
 // Adding or editing a movement.
 import { state, active, accountById, categoryById, mainCategories, subcategories, UNITS, KIND_NAMES } from '../state.js';
-import { esc, money, readAmount, segments, today, formatDate, whenInput, backTo, TITLE } from '../ui.js';
+import { esc, money, amountText, readAmount, segments, today, formatDate, whenInput, backTo, TITLE } from '../ui.js';
 import { nextOccurrence, shiftMonth, monthsCovered } from '../figures.js';
 import { option, dropdown, closedDropdown, accountShown, choiceList, named } from '../dropdown.js';
 import { iconSvg } from '../choices.js';
@@ -54,6 +54,23 @@ function splitFields(d) {
       ${accountField('accountId', 'Secondo conto', d.accountId)}<div class="field">Resto<output id="rest" class="num">${money(Math.max(0, rest))}</output></div></div>`;
 }
 
+// Loading an account of vouchers, with an income or a transfer: the number of vouchers and the amount follow each other.
+export const loadedVoucher = d => accountById({ Entrata: d.accountId, Trasferimento: !d.differs && d.toId }[d.type])?.voucher_value;
+export const voucherAmount = (count, voucher) => /^[1-9]\d{0,3}$/.test(count) ? amountText(Math.round(count * voucher * 100) / 100) : '';
+export function voucherCount({ amount }, voucher) { // 0 = the amount is not a whole number of vouchers
+  const value = readAmount(amount) ?? 0, count = Math.round(value / voucher);
+  return Math.abs(count * voucher - value) < .005 ? count : 0;
+}
+export function loadText(d) {
+  const voucher = loadedVoucher(d), count = voucherCount(d, voucher);
+  return count ? `${count} × ${money(voucher)} = ${money(readAmount(d.amount))}` : '';
+}
+function loadFields(d) {
+  const count = voucherCount(d, loadedVoucher(d));
+  const step = (by, label, sign) => `<button type="button" data-action="stepLoad" data-step="${by}" aria-label="${label}">${sign}</button>`;
+  return `<div class="field">Numero di buoni<div class="stepper">${step(-1, 'Un buono in meno', '−')}<input id="count" class="num" data-draft="count" inputmode="numeric" autocomplete="off" aria-label="Numero di buoni" maxlength="4" placeholder="0" value="${count || ''}">${step(1, 'Un buono in più', '+')}</div></div><p class="dim small" id="load">${loadText(d)}</p>`;
+}
+
 // "Quota mensile: 62,50 € × 6 mesi, da luglio 2026 a dicembre 2026" and the next date of a recurring one: updated while typing
 export function shareText({ amount, months, date, coversFrom, repeat, every, unit }) {
   if (repeat) [months, coversFrom] = [monthsCovered({ every, unit }), 0]; // a recurring expense covers the time until the next one
@@ -81,6 +98,7 @@ export function entryScreen() {
     ${transfer ? `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTransfer" ${d.autoTransfer ? 'checked' : ''}>Usa i conti come titolo</label>`
       : d.id ? '' : `<label class="check"><input type="checkbox" id="auto-title" data-draft="autoTitle" ${d.autoTitle ? 'checked' : ''}>Usa la categoria come titolo</label>`}
     <div class="grid2 lists">${transfer ? accountField('accountId', 'Dal conto', d.accountId) + accountField('toId', 'Al conto', d.toId) : (adjustment ? '' : categoryFields(d)) + (split ? '' : accountField('accountId', 'Conto', d.accountId))}</div>
+    ${loadedVoucher(d) ? loadFields(d) : ''}
     ${d.type === 'Spesa' ? `<label class="check"><input type="checkbox" data-draft="split" ${d.split ? 'checked' : ''}>Paga con due conti</label>${split ? splitFields(d) : ''}` : ''}
     ${transfer ? `<label class="check"><input type="checkbox" data-draft="differs" ${d.differs ? 'checked' : ''}>Importo accreditato diverso</label>${d.differs ? field('received', 'Importo accreditato', `<input data-draft="received" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.received)}">`) + '<p class="dim small" style="margin-top:6px">La differenza modifica il patrimonio, ma non entra in entrate e uscite.</p>' : ''}` : ''}
     <div class="grid2">
